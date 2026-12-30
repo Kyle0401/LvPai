@@ -1,0 +1,17 @@
+buildscript {
+    repositories {
+        if (project.hasProperty('regionalMirror')) {
+            maven { url 'https://maven.aliyun.com/repository/google'
+                content { includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'com[.]google[.]android.*' }
+            }
+            maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+        }
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.7.3'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'
+        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.0.21'
+    }
+}

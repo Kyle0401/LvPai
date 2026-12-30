@@ -1,0 +1,16 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        if (providers.gradleProperty('regionalMirror').isPresent()) {
+            maven { url 'https://maven.aliyun.com/repository/google'
+                content { includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'com[.]google[.]android.*' }
+            }
+            maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+        }
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'LvPai'
+include ':app'

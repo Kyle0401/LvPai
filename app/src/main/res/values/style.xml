@@ -1,0 +1,9 @@
+<resources>
+    <color name="tile">#07594F</color>
+    <style name="Theme.LvPai" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#102624</item>
+        <item name="android:colorAccent">#08786A</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
