@@ -1,0 +1,44 @@
+name: LvPai Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'gradle/**', '*.gradle', 'gradle.properties', 'gradlew']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.1' 'platform-tools'
+      - name: Run tests and build Android APKs
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+      - name: Verify the test APK
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='cn.lvpai.practice.debug'"
+          mkdir -p test-apk
+          cp "$apk" test-apk/LvPai-debug.apk
+          cd test-apk
+          sha256sum LvPai-debug.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LvPai-Android-debug
+          path: test-apk/
+          if-no-files-found: error
+          retention-days: 30
