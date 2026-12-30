@@ -8,6 +8,7 @@
 /* Begin PBXBuildFile section */
 		DA61C0010000000000000005 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = DA61C0010000000000000004 /* Assets.xcassets */; };
 		DA61C0010000000000000007 /* AudioGraph.swift */ = {isa = PBXBuildFile; fileRef = DA61C0010000000000000006 /* AudioGraph.swift */; };
+		DA61C00100000000000000F1 /* AudioStreams.swift */ = {isa = PBXBuildFile; fileRef = DA61C00100000000000000F0 /* AudioStreams.swift */; };
 		DA61C001000000000000000A /* BeatRenderer.swift */ = {isa = PBXBuildFile; fileRef = DA61C0010000000000000009 /* BeatRenderer.swift */; };
 		DA61C001000000000000000C /* PitchEngine.swift */ = {isa = PBXBuildFile; fileRef = DA61C001000000000000000B /* PitchEngine.swift */; };
 		DA61C001000000000000000E /* Rhythm.swift */ = {isa = PBXBuildFile; fileRef = DA61C001000000000000000D /* Rhythm.swift */; };
@@ -32,6 +33,7 @@
 		DA61C0010000000000000002 /* LvPaiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LvPaiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA61C0010000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		DA61C0010000000000000006 /* AudioGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioGraph.swift"; sourceTree = "<group>"; };
+		DA61C00100000000000000F0 /* AudioStreams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioStreams.swift"; sourceTree = "<group>"; };
 		DA61C0010000000000000009 /* BeatRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BeatRenderer.swift"; sourceTree = "<group>"; };
 		DA61C001000000000000000B /* PitchEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PitchEngine.swift"; sourceTree = "<group>"; };
 		DA61C001000000000000000D /* Rhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rhythm.swift"; sourceTree = "<group>"; };
@@ -56,7 +58,7 @@
 /* Begin PBXGroup section */
 		DA61C0010000000000000003 /* Products */ = {isa = PBXGroup; children = ( DA61C0010000000000000001, DA61C0010000000000000002, ); name = "Products"; sourceTree = "<group>"; };
 		DA61C0010000000000000008 /* Audio */ = {isa = PBXGroup; children = ( DA61C0010000000000000006, ); path = "Audio"; sourceTree = "<group>"; };
-		DA61C0010000000000000011 /* Core */ = {isa = PBXGroup; children = ( DA61C0010000000000000009, DA61C001000000000000000B, DA61C001000000000000000D, DA61C001000000000000000F, ); path = "Core"; sourceTree = "<group>"; };
+		DA61C0010000000000000011 /* Core */ = {isa = PBXGroup; children = ( DA61C00100000000000000F0, DA61C0010000000000000009, DA61C001000000000000000B, DA61C001000000000000000D, DA61C001000000000000000F, ); path = "Core"; sourceTree = "<group>"; };
 		DA61C0010000000000000023 /* UI */ = {isa = PBXGroup; children = ( DA61C0010000000000000019, DA61C001000000000000001B, DA61C001000000000000001D, DA61C001000000000000001F, DA61C0010000000000000021, ); path = "UI"; sourceTree = "<group>"; };
 		DA61C0010000000000000024 /* LvPai */ = {isa = PBXGroup; children = ( DA61C0010000000000000004, DA61C0010000000000000008, DA61C0010000000000000011, DA61C0010000000000000012, DA61C0010000000000000013, DA61C0010000000000000015, DA61C0010000000000000017, DA61C0010000000000000023, ); path = "LvPai"; sourceTree = "<group>"; };
 		DA61C0010000000000000027 /* UITests */ = {isa = PBXGroup; children = ( DA61C0010000000000000025, ); path = "UITests"; sourceTree = "<group>"; };
@@ -95,7 +97,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		DA61C0010000000000000029 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( DA61C0010000000000000007, DA61C001000000000000000A, DA61C001000000000000000C, DA61C001000000000000000E, DA61C0010000000000000010, DA61C0010000000000000014, DA61C0010000000000000018, DA61C001000000000000001A, DA61C001000000000000001C, DA61C001000000000000001E, DA61C0010000000000000020, DA61C0010000000000000022, ); runOnlyForDeploymentPostprocessing = 0; };
+		DA61C0010000000000000029 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( DA61C0010000000000000007, DA61C00100000000000000F1, DA61C001000000000000000A, DA61C001000000000000000C, DA61C001000000000000000E, DA61C0010000000000000010, DA61C0010000000000000014, DA61C0010000000000000018, DA61C001000000000000001A, DA61C001000000000000001C, DA61C001000000000000001E, DA61C0010000000000000020, DA61C0010000000000000022, ); runOnlyForDeploymentPostprocessing = 0; };
 		DA61C0010000000000000033 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( DA61C0010000000000000026, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
