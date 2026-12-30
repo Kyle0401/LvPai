@@ -4,8 +4,8 @@ import Testing
 
 @Test func tenMinuteDrift() {
     var maximum = 0.0
-    for rate in [44100,48000] {
-        for speed in [20,137,400] {
+    for rate in [44100, 48000] {
+        for speed in [20, 137, 400] {
             let r = Rhythm(bpm: speed, split: .three)
             var line = Timeline(rate: rate)
             for i in 0...(speed * 10 * 3) {
@@ -24,24 +24,24 @@ import Testing
         return (0...r.count).map { _ in t.next(r) }.filter { $0.level >= 2 }.map { $0.sample / 48 }
     }
     var r = Rhythm(bpm: 60)
-    r.setMeter(6,8)
-    #expect(beats(r) == [0,1000,2000])
+    r.setMeter(6, 8)
+    #expect(beats(r) == [0, 1000, 2000])
     r.split = .group
-    #expect(beats(r) == [0,1000,2000])
+    #expect(beats(r) == [0, 1000, 2000])
     r.bpm = 120
-    r.setMeter(5,8)
-    #expect(beats(r) == [0,1000,2500])
-    r.regroup([3,2])
-    #expect(beats(r) == [0,1500,2500])
+    r.setMeter(5, 8)
+    #expect(beats(r) == [0, 1000, 2500])
+    r.regroup([3, 2])
+    #expect(beats(r) == [0, 1500, 2500])
     #expect(Rhythm.parse("2+2+2", count: 7) == nil)
-    #expect(Rhythm.parse("2＋3+2", count: 7) == [2,3,2])
+    #expect(Rhythm.parse("2＋3+2", count: 7) == [2, 3, 2])
     #expect(Rhythm.parse("2++3", count: 5) == nil)
     #expect(Rhythm.parse("33", count: 33) == nil)
     r.bpm = 137
     for n in 1...32 {
         for d in Rhythm.denominators {
             for split in Subdivision.allCases {
-                r.setMeter(n,d)
+                r.setMeter(n, d)
                 r.split = split
                 var clock = Timeline(rate: 48000)
                 for _ in 0..<(n * split.count) { _ = clock.next(r) }
@@ -69,8 +69,8 @@ import Testing
 
 @Test func tapTempo() {
     var t = Tapper()
-    let result = [5,5.5,5.52,6,9.9,12.9,13.05].map { t.tap($0) }
-    #expect(result == [nil,120,nil,120,nil,20,400])
+    let result = [5, 5.5, 5.52, 6, 9.9, 12.9, 13.05].map { t.tap($0) }
+    #expect(result == [nil, 120, nil, 120, nil, 20, 400])
 }
 
 @Test func clickRejectionAndDuo() {
@@ -85,11 +85,11 @@ import Testing
             if single.accept(data, nearClick: renderer.nearClick).low != 0 { falseNotes += 1 }
             for i in data.indices {
                 let t = 2 * Double.pi * Double(i + j * single.hop) / 48000
-                let signal = 3000 * (sin(442*t) + sin(663*t)) / 32768
+                let signal = 3000 * (sin(442 * t) + sin(663 * t)) / 32768
                 data[i] = data[i] * 0.52 + Float(signal)
             }
             let s = duo.accept(data, nearClick: renderer.nearClick)
-            if j >= 12 && abs(cents(s.low/442)) < 5 && abs(cents(s.high/663)) < 5 { good += 1 }
+            if j >= 12 && abs(cents(s.low / 442)) < 5 && abs(cents(s.high / 663)) < 5 { good += 1 }
         }
         print("\(v.rawValue) false \(falseNotes)/250, duo \(good)/238")
         #expect(falseNotes == 0)
@@ -115,7 +115,7 @@ import Testing
 
 @Test func settingsAndEdits() throws {
     var r = Rhythm(bpm: 81, ramp: true, gaps: true, hide: true)
-    r.setMeter(6,8)
+    r.setMeter(6, 8)
     r.split = .group
     r.flip(3)
     #expect(r.isValid)
@@ -123,10 +123,10 @@ import Testing
     #expect(copy == r)
     var timeline = Timeline(rate: 44100)
     for _ in 0..<5 { _ = timeline.next(r) }
-    r.setMeter(2,4)
+    r.setMeter(2, 4)
     #expect(timeline.next(r).position.beat == 0)
-    r.accents = [1,4]
+    r.accents = [1, 4]
     #expect(!r.isValid)
-    r.groups = [Int.max,1]
+    r.groups = [Int.max, 1]
     #expect(!r.isValid)
 }

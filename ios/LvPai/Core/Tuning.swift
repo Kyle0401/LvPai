@@ -32,9 +32,13 @@ func decimal(_ x: Double, _ places: Int = 1) -> String {
 
 func deviationText(_ value: Double, interval: Bool = false) -> String {
     let direction: String
-    if abs(value) < 0.05 { direction = "准确" }
-    else if interval { direction = value < 0 ? "偏窄" : "偏宽" }
-    else { direction = value < 0 ? "偏低" : "偏高" }
+    if abs(value) < 0.05 {
+        direction = "准确"
+    } else if interval {
+        direction = value < 0 ? "偏窄" : "偏宽"
+    } else {
+        direction = value < 0 ? "偏低" : "偏高"
+    }
     return "\(direction) \(decimal(abs(value))) 音分"
 }
 
@@ -42,7 +46,9 @@ struct Tuning: Codable, Equatable {
     var temperament = Temperament.equal
     var key = "A"
     var minor = false
-    static let keys = ["C","C♯","D♭","D","D♯","E♭","E","F","F♯","G♭","G","G♯","A♭","A","A♯","B♭","B","C♭"]
+    static let keys = [
+        "C", "C♯", "D♭", "D", "D♯", "E♭", "E", "F", "F♯", "G♭", "G", "G♯", "A♭", "A", "A♯", "B♭", "B", "C♭",
+    ]
     var isMinor: Bool { temperament == .just && minor }
     var title: String {
         guard temperament != .equal else { return temperament.rawValue }
@@ -55,8 +61,12 @@ struct Scale {
     private let offsets: [Double]
     private let names: [String]
     private static func mod12(_ x: Int) -> Int { (x % 12 + 12) % 12 }
-    private static let major: [Double] = [1,25/24,9/8,6/5,5/4,4/3,25/18,1.5,25/16,5/3,9/5,15/8]
-    private static let naturalMinor: [Double] = [1,27/25,9/8,6/5,5/4,4/3,36/25,1.5,8/5,5/3,9/5,15/8]
+    private static let major: [Double] = [
+        1, 25 / 24, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 25 / 18, 1.5, 25 / 16, 5 / 3, 9 / 5, 15 / 8,
+    ]
+    private static let naturalMinor: [Double] = [
+        1, 27 / 25, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 36 / 25, 1.5, 8 / 5, 5 / 3, 9 / 5, 15 / 8,
+    ]
 
     init(_ tuning: Tuning = Tuning()) {
         let key = tuning.key
@@ -75,13 +85,15 @@ struct Scale {
             case .just: return cents(ratios[n]) - Double(100 * n)
             }
         }
-        let useFlats = tuning.temperament != .equal &&
-            (key.contains("♭") || key == "F" || (tuning.isMinor && ["C","G","D"].contains(key)))
-        var spelling = useFlats
-            ? ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"]
-            : ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"]
+        let useFlats =
+            tuning.temperament != .equal
+            && (key.contains("♭") || key == "F" || (tuning.isMinor && ["C", "G", "D"].contains(key)))
+        var spelling =
+            useFlats
+            ? ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
+            : ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
         if tuning.temperament != .equal {
-            let diatonic = tuning.isMinor ? [0,2,3,5,7,8,10] : natural
+            let diatonic = tuning.isMinor ? [0, 2, 3, 5, 7, 8, 10] : natural
             for i in 0..<7 {
                 let letter = (first + i) % 7
                 let pc = (root + diatonic[i]) % 12
@@ -108,7 +120,7 @@ struct Scale {
         guard frequency.isFinite, frequency >= 1, frequency <= 24000 else { return nil }
         let m = Int((69 + 12 * log2(frequency / 442)).rounded())
         func error(_ note: Int) -> Double { abs(cents(frequency / hz(note))) }
-        var best = (m - 2 ... m + 2).min { error($0) < error($1) } ?? m
+        var best = (m - 2...m + 2).min { error($0) < error($1) } ?? m
         if let previous, error(previous) < error(best) + 3 { best = previous }
         return Pitch(note: noteName(best), midi: best, frequency: frequency, target: hz(best))
     }
@@ -119,10 +131,10 @@ struct Scale {
         guard ratio <= 24000 else { return [] }
         let steps = Int((12 * log2(ratio)).rounded())
         let octaves = steps / 12, i = steps % 12
-        let tops = [1,16,9,6,5,4,45,3,8,5,16,15]
-        let bottoms = [1,15,8,5,4,3,32,2,5,3,9,8]
-        let simple = ["同度","小二度","大二度","小三度","大三度","纯四度","增四度","纯五度","小六度","大六度","小七度","大七度"]
-        let compound = ["纯八度","小九度","大九度","小十度","大十度","纯十一度","增十一度","纯十二度","小十三度","大十三度","小十四度","大十四度"]
+        let tops = [1, 16, 9, 6, 5, 4, 45, 3, 8, 5, 16, 15]
+        let bottoms = [1, 15, 8, 5, 4, 3, 32, 2, 5, 3, 9, 8]
+        let simple = ["同度", "小二度", "大二度", "小三度", "大三度", "纯四度", "增四度", "纯五度", "小六度", "大六度", "小七度", "大七度"]
+        let compound = ["纯八度", "小九度", "大九度", "小十度", "大十度", "纯十一度", "增十一度", "纯十二度", "小十三度", "大十三度", "小十四度", "大十四度"]
         func reading(_ n: Int, _ d: Int, alternate: Bool = false) -> IntervalReading {
             var top = n << octaves, bottom = d
             while top % 2 == 0 && bottom % 2 == 0 { top /= 2; bottom /= 2 }
@@ -133,8 +145,9 @@ struct Scale {
             case 1: name = alternate ? "减十二度" : compound[i]
             default: name = "\(octaves)个八度" + (i == 0 ? "" : "＋" + base)
             }
-            return IntervalReading(name: name, ratio: "\(top)∶\(bottom)",
-                                   deviation: cents(ratio * Double(bottom) / Double(top)))
+            return IntervalReading(
+                name: name, ratio: "\(top)∶\(bottom)",
+                deviation: cents(ratio * Double(bottom) / Double(top)))
         }
         let main = reading(tops[i], bottoms[i])
         return i == 6 ? [main, reading(64, 45, alternate: true)] : [main]

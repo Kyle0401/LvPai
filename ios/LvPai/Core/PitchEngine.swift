@@ -44,7 +44,7 @@ final class PitchEngine {
         guard Double(stored) >= 0.076 * rate else { return Sound() }
         let n = min(stored, Int((rate * 0.12).rounded()))
         let start = end - n
-        let mean = recent[start...].reduce(0,+) / Double(n)
+        let mean = recent[start...].reduce(0, +) / Double(n)
         var power = 0.0, loudest = 0.0, quietest = Double.infinity, tail = 0.0
         for block in 0..<8 {
             var energy = 0.0
@@ -59,14 +59,15 @@ final class PitchEngine {
         }
         let rms = sqrt(power / Double(n))
         // Reject impulses without muting a sustained note at every metronome tick.
-        if rms < 0.00031 || power < loudest * (nearClick ? 1.85 : 1.35) ||
-            (nearClick && quietest < loudest * 0.0005 && power < loudest * 3) ||
-            tail < power * 0.0004 {
+        if rms < 0.00031 || power < loudest * (nearClick ? 1.85 : 1.35)
+            || (nearClick && quietest < loudest * 0.0005 && power < loudest * 3) || tail < power * 0.0004
+        {
             return filter(Sound(level: rms))
         }
         let peaks = fft.peaks(recent, start: start, mean: mean, rate: rate)
         guard let strongest = peaks.first,
-              strongest.mag >= rms * Double(n) * (nearClick ? 0.086 : 0.081) else {
+            strongest.mag >= rms * Double(n) * (nearClick ? 0.086 : 0.081)
+        else {
             return filter(Sound(level: rms))
         }
         return filter(pick(peaks, yin: yinPitch(start, n), rms: rms, nearClick: nearClick))
@@ -117,14 +118,16 @@ final class PitchEngine {
         guard first > 0 else { return Sound(level: rms) }
         // Prefer a visible fundamental even if the second harmonic is louder.
         for p in peaks where p.mag >= ref * 0.13 && p.f >= 30 {
-            if (2...4).contains(harmonic(first, p.f)) &&
-                peaks.filter({ harmonic($0.f, p.f) > 0 }).count >= 2 { first = p.f }
+            if (2...4).contains(harmonic(first, p.f)) && peaks.filter({ harmonic($0.f, p.f) > 0 }).count >= 2 {
+                first = p.f
+            }
         }
         let low = peaks.min { abs($0.f - first) < abs($1.f - first) }!
         var other = 0.0, strength = 0.0
         for p in peaks {
             guard (30...4350).contains(p.f), harmonic(p.f, first) == 0, harmonic(first, p.f) == 0,
-                  abs(p.f - first) >= max(19, first * 0.022) else { continue }
+                abs(p.f - first) >= max(19, first * 0.022)
+            else { continue }
             var support = 0.0, count = 0
             for q in peaks {
                 let h = harmonic(q.f, p.f)
@@ -145,23 +148,27 @@ final class PitchEngine {
             }
         }
         let arriving = previous.high == 0 && abs(previous.low / first - 2) < 0.025 && abs(older.low / first - 2) < 0.025
-        let upper = octave.detect(peaks, low: low, same: abs(lastLow / first - 1) < 0.022,
-                                  arriving: arriving, nearClick: nearClick)
+        let upper = octave.detect(
+            peaks, low: low, same: abs(lastLow / first - 1) < 0.022,
+            arriving: arriving, nearClick: nearClick)
         lastLow = first
-        if upper > 0 && (other == 0 || abs(other / first - 2) < 0.045 ||
-            (other / first > 3.8 && abs(other / upper - (other / upper).rounded()) < 0.11)) {
+        if upper > 0
+            && (other == 0 || abs(other / first - 2) < 0.045
+                || (other / first > 3.8 && abs(other / upper - (other / upper).rounded()) < 0.11))
+        {
             return Sound(low: first, high: upper, level: rms)
         }
         // Resolve displaced upper partials of slightly mistuned octaves.
         let distance = abs(other / (4 * first) - 1)
-        if other > 3.9 * first && distance < 0.016 && distance > 0.006 &&
-            peaks.contains(where: { abs($0.f / (2 * first) - 1) < 0.017 && $0.mag > ref * 0.18 }) {
+        if other > 3.9 * first && distance < 0.016 && distance > 0.006
+            && peaks.contains(where: { abs($0.f / (2 * first) - 1) < 0.017 && $0.mag > ref * 0.18 })
+        {
             let related: [Double] = peaks.compactMap { p in
                 let h = (p.f / other * 2).rounded()
                 guard (3...8).contains(h), abs(cents(p.f / (other * h * 0.5))) < 5 else { return nil }
                 return p.f / h
             }
-            other = related.isEmpty ? 0 : related.reduce(0,+) / Double(related.count)
+            other = related.isEmpty ? 0 : related.reduce(0, +) / Double(related.count)
         }
         func refine(_ base: Double, avoiding second: Double) -> Double {
             var weight = 0.0, total = 0.0
@@ -224,15 +231,16 @@ private final class OctaveEvidence {
                 if h >= 5 { odd += p.mag }
                 continue
             }
-            if h <= 8 { profile[h/2-1] = max(profile[h/2-1], p.mag / low.mag) }
+            if h <= 8 { profile[h / 2 - 1] = max(profile[h / 2 - 1], p.mag / low.mag) }
             if h >= 4 { estimates.append((p.f / Double(h / 2), h)) }
             if h >= 6 { highEven += p.mag; upperCount += 1 }
         }
         let shifted = estimates.filter { abs(cents($0.hz / (2 * f))) > 3.5 }
         let groups = shifted.map { a in shifted.filter { abs(cents($0.hz / a.hz)) < 3.5 } }
         if let group = groups.max(by: { $0.count < $1.count }), group.count >= 2,
-           group.contains(where: { $0.h >= 6 }),
-           group.count >= 3 || (fundamental.map { abs(cents($0.f / group[0].hz)) < 15 } ?? false) {
+            group.contains(where: { $0.h >= 6 }),
+            group.count >= 3 || (fundamental.map { abs(cents($0.f / group[0].hz)) < 15 } ?? false)
+        {
             return group.map(\.hz).sorted()[group.count / 2]
         }
         guard let fundamental, abs(fundamental.f / (2 * f) - 1) <= 0.016 else {
@@ -241,14 +249,15 @@ private final class OctaveEvidence {
         }
         if held == 0 { baseline = profile }
         let movement = profile.indices.map { abs(profile[$0] - baseline[$0]) }
-        let separate = held >= 4 && movement.reduce(0,+) > 0.64 && movement.dropFirst().reduce(0,+) > 0.25
+        let separate = held >= 4 && movement.reduce(0, +) > 0.64 && movement.dropFirst().reduce(0, +) > 0.25
         if separate && !nearClick { changed += 1 } else if !separate { changed = 0 }
         if changed == 0 && !nearClick && held < 5 {
             for i in baseline.indices { baseline[i] = baseline[i] * 0.66 + profile[i] * 0.34 }
         }
         held += 1
-        let comb = upperCount >= 3 && highEven > max(odd * 2.65, low.mag * 0.69) &&
-            profile[1] > 0.31 && profile[0] > 0.26 && held >= 3
+        let comb =
+            upperCount >= 3 && highEven > max(odd * 2.65, low.mag * 0.69) && profile[1] > 0.31 && profile[0] > 0.26
+            && held >= 3
         if fromAbove && profile[0] < 0.30 { fromAbove = false }
         guard comb || changed >= 2 || fromAbove else { return 0 }
         let aligned = estimates.map(\.hz).filter { abs(cents($0 / fundamental.f)) < 6 }.sorted()
@@ -274,7 +283,7 @@ private final class Spectrum {
         if window.count != n {
             window = (0..<n).map { 0.5 - 0.5 * cos(2 * .pi * Double($0) / Double(n - 1)) }
         }
-        for i in 0..<n { real[i] = (samples[start+i] - mean) * window[i] }
+        for i in 0..<n { real[i] = (samples[start + i] - mean) * window[i] }
         for i in n..<size { real[i] = 0 }
         vDSP.clear(&imag)
         real.withUnsafeMutableBufferPointer { re in
@@ -284,15 +293,15 @@ private final class Spectrum {
             }
         }
         var high = 0.0
-        for i in 1..<(size/2) {
+        for i in 1..<(size / 2) {
             real[i] = real[i] * real[i] + imag[i] * imag[i]
             if i >= 10 { high = max(high, real[i]) }
         }
         var peaks = [Partial]()
-        for i in 9..<(size/2 - 1) {
-            if real[i] < high * 0.0016 || real[i] <= real[i-1] || real[i] < real[i+1] { continue }
-            let a = log(real[i-1] + 1e-24), b = log(real[i] + 1e-24), c = log(real[i+1] + 1e-24)
-            let d = 0.5 * (a - c) / (a - 2*b + c)
+        for i in 9..<(size / 2 - 1) {
+            if real[i] < high * 0.0016 || real[i] <= real[i - 1] || real[i] < real[i + 1] { continue }
+            let a = log(real[i - 1] + 1e-24), b = log(real[i] + 1e-24), c = log(real[i + 1] + 1e-24)
+            let d = 0.5 * (a - c) / (a - 2 * b + c)
             if d.isFinite { peaks.append(Partial(f: (Double(i) + d) * rate / Double(size), mag: sqrt(real[i]))) }
         }
         return Array(peaks.sorted { $0.mag > $1.mag }.prefix(26))

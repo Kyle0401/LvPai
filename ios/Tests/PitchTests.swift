@@ -33,10 +33,12 @@ import Testing
     #expect(Scale.intervals(0, 442).isEmpty)
 }
 
-private let bow = [1.0,0.71,0.41,0.28,0.21,0.26,0.15,0.09,0.04]
+private let bow = [1.0, 0.71, 0.41, 0.28, 0.21, 0.26, 0.15, 0.09, 0.04]
 
-private func tone(_ rate: Int, _ f: Double, _ gain: Double, _ shape: [Double],
-                  range: Range<Int>? = nil) -> [Double] {
+private func tone(
+    _ rate: Int, _ f: Double, _ gain: Double, _ shape: [Double],
+    range: Range<Int>? = nil
+) -> [Double] {
     var samples = [Double](repeating: 0, count: rate * 2)
     for (k, amplitude) in shape.enumerated() {
         if f * Double(k + 1) > Double(rate) * 0.48 { break }
@@ -53,7 +55,7 @@ private func analyze(_ rate: Int, _ x: [Double], _ y: [Double]? = nil) -> [Sound
     let engine = PitchEngine(sampleRate: rate)
     return (0..<100).map { frame in
         let start = frame * engine.hop
-        let pcm = (start..<(start+engine.hop)).map { i -> Float in
+        let pcm = (start..<(start + engine.hop)).map { i -> Float in
             let value = x[i] + (y?[i] ?? 0)
             return Float((value * 3300).rounded() / 32768)
         }
@@ -62,10 +64,10 @@ private func analyze(_ rate: Int, _ x: [Double], _ y: [Double]? = nil) -> [Sound
 }
 
 private func isAccurate(_ s: Sound, _ a: Double, _ b: Double) -> Bool {
-        guard s.low > 0 else { return false }
-        if b == 0 { return s.high == 0 && abs(cents(s.low / a)) <= 2 }
-        return s.high > 0 && abs(cents(s.low / a)) <= 5 && abs(cents(s.high / b)) <= 5 &&
-            abs(cents((s.high / s.low) / (b / a))) <= 5
+    guard s.low > 0 else { return false }
+    if b == 0 { return s.high == 0 && abs(cents(s.low / a)) <= 2 }
+    return s.high > 0 && abs(cents(s.low / a)) <= 5 && abs(cents(s.high / b)) <= 5
+        && abs(cents((s.high / s.low) / (b / a))) <= 5
 }
 
 private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
@@ -80,7 +82,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
     for n in 0..<14 {
         let pcm = (0..<engine.hop).map { i -> Float in
             let t = 2 * Double.pi * Double(n * engine.hop + i) / 48000
-            let pair = sin(t*a) + sin(t*b) + 0.35*sin(t*a*2) + 0.37*sin(t*b*2)
+            let pair = sin(t * a) + sin(t * b) + 0.35 * sin(t * a * 2) + 0.37 * sin(t * b * 2)
             return Float(7000 * pair / 32768)
         }
         sound = engine.accept(pcm)
@@ -103,7 +105,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
         let ok = score(analyze(rate, x), f)
         if (36...96).contains(m) { baseline += ok } else { extended += ok }
     }
-    let strong = tone(48000, 442, 1, [0.25,1,0.35,0.22,0.12,0.04])
+    let strong = tone(48000, 442, 1, [0.25, 1, 0.35, 0.22, 0.12, 0.04])
     #expect(analyze(48000, strong)[12...86].allSatisfy { $0.high == 0 })
     print("C2–C7 \(baseline)/4575, extended \(extended)/1800")
     #expect(Double(baseline) >= 0.95 * 75 * 61)
@@ -113,11 +115,11 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
     var duo = 0, octaves = 0, missed = 0
     for a in [196.444444, 442.0] {
         let x = tone(48000, a, 1, bow)
-        for ratio in [1.2, 1.25, 1.5, 1.6, 5.0/3, 2.0] {
+        for ratio in [1.2, 1.25, 1.5, 1.6, 5.0 / 3, 2.0] {
             for db in [-6.0, 0, 6] {
                 for ct in [-20.0, -10, 0, 10, 20] {
                     let b = a * ratio * exp2(ct / 1200)
-                    let y = tone(48000, b, pow(10, db/20), bow)
+                    let y = tone(48000, b, pow(10, db / 20), bow)
                     let frames = analyze(48000, x, y)
                     let ok = score(frames, a, b)
                     if ratio == 2 {
@@ -166,12 +168,12 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
 
 @Test func mixedTimbres() {
     var total = 0
-    for key in [48,55,60,62,69,76] {
+    for key in [48, 55, 60, 62, 69, 76] {
         let a = Scale().hz(key)
-        let x = tone(44100, a, 0.9, [0.63,1,0.51,0.36,0.46,0.11,0.09,0.18,0.03])
-        for interval in [3,4,7,8,9] {
+        let x = tone(44100, a, 0.9, [0.63, 1, 0.51, 0.36, 0.46, 0.11, 0.09, 0.18, 0.03])
+        for interval in [3, 4, 7, 8, 9] {
             let b = Scale().hz(key + interval)
-            let y = tone(44100, b, 0.7, [1,0.1,0.043])
+            let y = tone(44100, b, 0.7, [1, 0.1, 0.043])
             total += score(analyze(44100, x, y), a, b)
         }
     }

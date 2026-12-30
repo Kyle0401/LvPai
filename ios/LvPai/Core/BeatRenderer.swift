@@ -50,8 +50,8 @@ private struct ClickBank {
     init(rate: Int) {
         sounds = Timbre.allCases.map { voice in
             (0...4).map { level in
-                let hz = [0.0,900,1200,1560,2200][level]
-                let gain = [0.0,0.46,0.63,0.87,0.27][level]
+                let hz = [0.0, 900, 1200, 1560, 2200][level]
+                let gain = [0.0, 0.46, 0.63, 0.87, 0.27][level]
                 var seed = UInt32(157 + voice.index * 13 + level)
                 var click = [Float](repeating: 0, count: rate * 27 / 1000)
                 for i in click.indices {
