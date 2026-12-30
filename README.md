@@ -105,6 +105,7 @@ Android v1.0.0 通过 11 项自动测试，已在 Android 15 和 16 模拟器中
 
 核心代码包括[律制与音程换算](app/src/main/java/cn/lvpai/practice/Tuning.kt)、[音高识别](app/src/main/java/cn/lvpai/practice/PitchEngine.kt)、[节拍与训练](app/src/main/java/cn/lvpai/practice/Rhythm.kt)和[后台播放](app/src/main/java/cn/lvpai/practice/BeatService.kt)。
 
----
+## 贡献者
 
-开发者　**[Kyle/林俊烨](https://github.com/Kyle0401)**
+- **[Kyle/林俊烨](https://github.com/Kyle0401)** · 律拍开发者
+- **[Codex](https://github.com/codex)** · OpenAI 编程助手，参与单音与双音切换、界面适配和自动化测试。
