@@ -3,7 +3,7 @@ name: LvPai Android
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'gradle/**', '*.gradle', 'gradle.properties', 'gradlew']
+    paths: ['.github/workflows/android.yml', 'app/**', 'gradle/**', '*.gradle', 'gradle.properties', 'gradlew']
   workflow_dispatch:
 
 permissions:
@@ -22,8 +22,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Prepare Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.1' 'platform-tools'
+      - name: Check the runner's Android SDK
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.1/apksigner"
       - name: Run tests and build Android APKs
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
       - name: Verify the test APK
