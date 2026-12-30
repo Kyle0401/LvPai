@@ -15,7 +15,7 @@ jobs:
   build:
     # Use a different runner pool on retry if GitHub cannot allocate a Mac.
     runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: ios
@@ -25,6 +25,21 @@ jobs:
           persist-credentials: false
       - name: Test tuning, pitch detection and beat timing
         run: swift test -c release
+      - name: Start the iPhone simulator while building
+        id: simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          groups = json.load(sys.stdin)["devices"]
+          iphones = [d for runtime, devices in groups.items() if ".iOS-" in runtime
+                     for d in devices if d["name"].startswith("iPhone")]
+          if not iphones:
+              sys.exit("No iPhone simulator installed")
+          device = next((d for d in iphones if d["name"].endswith(" Pro")), iphones[0])
+          print(device["udid"])
+          ')
+          echo "udid=$device" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$device" || xcrun simctl bootstatus "$device" -b
       - name: Build for iPhone and iPad simulators
         run: |
           xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Debug \
@@ -48,25 +63,20 @@ jobs:
           '
       - name: Run the iPhone UI tests
         run: |
-          device=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
-          groups=json.load(sys.stdin)["devices"]
-          iphones=[d for key in groups if "iOS" in key for d in groups[key] if d["name"].startswith("iPhone")]
-          print(next((d["udid"] for d in iphones if d["name"].endswith(" Pro")),iphones[0]["udid"]))
-          ')
-          xcrun simctl boot "$device" || xcrun simctl bootstatus "$device" -b
+          device="${{ steps.simulator.outputs.udid }}"
+          xcrun simctl bootstatus "$device" -b
           xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Debug \
             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/LvPai.xcresult" test
       - name: Export test screenshots
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           if test -d "$RUNNER_TEMP/LvPai.xcresult"; then
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/LvPai.xcresult" \
               --output-path "$RUNNER_TEMP/lvpai-ui" --filter '*.png'
           fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: lvpai-ui
           path: ${{ runner.temp }}/lvpai-ui/
