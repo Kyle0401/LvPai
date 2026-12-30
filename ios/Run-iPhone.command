@@ -19,7 +19,11 @@ print(chosen["udid"])
 ')
 echo '正在启动 iPhone 模拟器…'
 xcrun simctl bootstatus "$device" -b
-open -a Simulator --args -CurrentDeviceUDID "$device"
+# Xcode 27 may run the Simulator through Device Hub without a standalone
+# Simulator.app. The simctl launch below remains sufficient to start the app.
+if ! open -a Simulator --args -CurrentDeviceUDID "$device" 2>/dev/null; then
+    echo '未找到独立 Simulator.app，继续使用已启动的模拟器设备。'
+fi
 build=$(mktemp -d "$TMPDIR/LvPai-build.XXXXXXXX")
 trap 'rm -rf -- "$build"' EXIT
 echo '正在构建律拍…'
