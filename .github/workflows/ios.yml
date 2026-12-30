@@ -3,17 +3,18 @@ name: LvPai iOS
 on:
   push:
     branches: [ios-native, main]
-    paths: ['ios/**']
+    paths: ['ios/**', '.github/workflows/ios.yml']
   pull_request:
     branches: [main]
-    paths: ['ios/**']
+    paths: ['ios/**', '.github/workflows/ios.yml']
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Use a different runner pool on retry if GitHub cannot allocate a Mac.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -32,6 +33,19 @@ jobs:
         run: |
           xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+      - name: Build Mac Catalyst and verify microphone access in the signature
+        run: |
+          xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Release \
+            -destination 'platform=macOS,variant=Mac Catalyst' CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            -derivedDataPath "$RUNNER_TEMP/LvPaiMac" build
+          app="$RUNNER_TEMP/LvPaiMac/Build/Products/Release-maccatalyst/LvPai.app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements - --xml "$app" | python3 -c '
+          import plistlib, sys
+          entitlements = plistlib.loads(sys.stdin.buffer.read())
+          if not entitlements.get("com.apple.security.device.audio-input"):
+              sys.exit("Mac Catalyst is missing its microphone entitlement")
+          '
       - name: Run the iPhone UI tests
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c '
