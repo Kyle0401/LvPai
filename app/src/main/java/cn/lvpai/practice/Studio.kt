@@ -15,6 +15,9 @@ import kotlin.concurrent.thread
 
 enum class Play { OFF, PLAYING, PAUSED }
 
+// Each switch has a distinct identity, even for a rapid single → double → single.
+class PitchSelection(val mode:PitchMode)
+
 /** No Activity reference is held by the process-wide playback state. */
 object Studio {
     private lateinit var prefs:SharedPreferences
@@ -25,6 +28,8 @@ object Studio {
     var tuning by mutableStateOf(Tuning())
         private set
     var dial by mutableStateOf(false)
+        private set
+    var selection by mutableStateOf(PitchSelection(PitchMode.SINGLE))
         private set
     var running by mutableStateOf(Play.OFF)
     var tick by mutableStateOf<Tick?>(null)
@@ -60,6 +65,11 @@ object Studio {
     fun select(t:Tuning){
         tuning=t
         prefs.edit().putInt("temper",t.temper.ordinal).putString("key",t.key).putBoolean("minor",t.minor).apply()
+    }
+    fun selectMode(mode:PitchMode){
+        if(selection.mode==mode)return
+        selection=PitchSelection(mode)
+        audio=Sound()
     }
     fun switchView(useDial:Boolean){
         dial=useDial
@@ -108,14 +118,23 @@ class Input(private val context:Context) {
                 current=record
                 record.startRecording()
                 check(record.recordingState==AudioRecord.RECORDSTATE_RECORDING)
-                val analyser=PitchEngine(record.sampleRate)
+                var selected=Studio.selection
+                var analyser=PitchEngine(record.sampleRate,selected.mode)
                 val pcm=ShortArray(analyser.hop)
                 while(session==token){
+                    val request=Studio.selection
+                    if(request!==selected){
+                        // Keep AudioRecord running but discard the old mode's FFT and pitch history.
+                        analyser=PitchEngine(record.sampleRate,request.mode)
+                        selected=request
+                    }
                     val n=record.read(pcm,0,pcm.size,AudioRecord.READ_BLOCKING)
                     if(n<=0){if(session==token)error("Audio input stopped: $n");break}
-                    if(n<4)continue
+                    if(n<4 || request!==Studio.selection)continue
                     val s=analyser.accept(pcm,n,SystemClock.elapsedRealtime()-Studio.lastClick in 0L..175L)
-                    if(session==token)ui.post{if(session==token)Studio.audio=s}
+                    if(session==token)ui.post{
+                        if(session==token && request===Studio.selection)Studio.audio=s
+                    }
                 }
             }catch(e:Exception){
                 if(session==token){failure=true;Log.w("LvPai","Input unavailable",e)}

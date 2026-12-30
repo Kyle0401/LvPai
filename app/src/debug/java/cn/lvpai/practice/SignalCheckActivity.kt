@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import kotlin.math.*
 
 /** Debug APK only. Render the app's live measurements from known non-musical test signals. */
@@ -16,22 +17,28 @@ class SignalCheckActivity:ComponentActivity(){
         enableEdgeToEdge()
         Studio.load(this)
         Studio.select(Tuning(Temper.JUST,"A"))
-        val engine=PitchEngine(48000)
+        Studio.selectMode(PitchMode.DOUBLE_STOP)
         val f=442.0*2.0.pow(-3.0/1200)
         val g=552.5*2.0.pow(5.0/1200)
-        var sound=Sound()
-        repeat(14){n->
-            sound=engine.accept(ShortArray(engine.hop){i->
-                val t=2*PI*(n*engine.hop+i)/48000.0
-                (7000*(sin(t*f)+sin(t*g)+.35*sin(t*f*2)+.37*sin(t*g*2))).toInt().toShort()
-            })
+        val signals=PitchMode.entries.associateWith{mode->
+            val engine=PitchEngine(48000,mode)
+            var sound=Sound()
+            repeat(14){n->
+                sound=engine.accept(ShortArray(engine.hop){i->
+                    val t=2*PI*(n*engine.hop+i)/48000.0
+                    (7000*(sin(t*f)+sin(t*g)+.35*sin(t*f*2)+.37*sin(t*g*2))).toInt().toShort()
+                })
+            }
+            sound
         }
         fun load(s:Sound){
             Studio.microphone=s.lo>0
             Studio.audio=s
         }
-        load(sound)
+        load(signals.getValue(Studio.selection.mode))
         setContent{
+            val sound=signals.getValue(Studio.selection.mode)
+            LaunchedEffect(Studio.selection){if(Studio.microphone)load(sound)}
             val night=isSystemInDarkTheme()
             val c=if(night)Night else Day
             CompositionLocalProvider(Ink provides c){

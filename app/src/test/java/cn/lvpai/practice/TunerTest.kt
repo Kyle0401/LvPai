@@ -44,7 +44,7 @@ class TunerTest {
     }
     private data class Result(val ok:Int,val firstMs:Int,val worst:Double,val falseDuo:Int)
     private fun runCase(rate:Int, a:Double,b:Double, x:DoubleArray,y:DoubleArray?):Result{
-        val engine=PitchEngine(rate)
+        val engine=if(b>0)PitchEngine(rate,PitchMode.DOUBLE_STOP) else PitchEngine(rate)
         val chunk=ShortArray(engine.hop)
         var ok=0
         var streak=0
@@ -99,6 +99,16 @@ class TunerTest {
         assertEquals(0,single.falseDuo)
         assertTrue(baselines.sumOf{it.ok}>=.95*75*baselines.size)
     }
+    @Test fun singleModeTracksTheDominantVoiceOnly(){
+        for(rate in listOf(44100,48000)){
+            val low=partials(rate,442.0,0.38,bow)
+            val high=partials(rate,552.5,1.0,bow)
+            val single=runCase(rate,552.5,0.0,low,high)
+            assertEquals(0,single.falseDuo)
+            assertTrue(single.ok>=70)
+            assertTrue(runCase(rate,442.0,552.5,low,high).ok>=70)
+        }
+    }
     @Test fun concurrentTones(){
         val all=mutableListOf<Result>()
         val oct=mutableListOf<Result>()
@@ -124,7 +134,7 @@ class TunerTest {
         val rate=48000
         val x=partials(rate,442.0,1.0,bow)
         val y=partials(rate,884.0,1.0,bow,rate/2,rate*3/2)
-        val engine=PitchEngine(rate)
+        val engine=PitchEngine(rate,PitchMode.DOUBLE_STOP)
         val signals=List(100){i->engine.accept(ShortArray(engine.hop){j->
             val pos=i*engine.hop+j
             ((x[pos]+y[pos])*3000).toInt().toShort()

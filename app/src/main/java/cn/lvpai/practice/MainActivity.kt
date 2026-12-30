@@ -54,6 +54,7 @@ class MainActivity:ComponentActivity(){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Studio.load(this)
+        if(savedInstanceState==null)Studio.selectMode(PitchMode.SINGLE)
         setContent{
             val night=isSystemInDarkTheme()
             val awake=Studio.microphone || Studio.running==Play.PLAYING
@@ -165,50 +166,63 @@ enum class Page { NONE, TUNE, RHYTHM, BPM, HELP }
     var page by rememberSaveable{mutableStateOf(Page.NONE)}
     val go:(Page)->Unit={page=it}
     BoxWithConstraints(Modifier.fillMaxSize().background(c.paper).windowInsetsPadding(WindowInsets.safeDrawing)){
-        val wide=maxWidth>=840.dp || (maxWidth>=560.dp && maxHeight<480.dp)
-        val low=maxHeight<480.dp
-        val compact=maxWidth<370.dp || maxHeight<700.dp
-        val mini=!wide && maxHeight<625.dp
-        val hPad=when{wide->14;maxWidth>=600.dp->38;compact->10;else->16}
-        val available=maxHeight
-        Column(Modifier.widthIn(max=1180.dp).fillMaxSize().align(Alignment.TopCenter).padding(horizontal=hPad.dp)){
-            if(!low)Row(Modifier.fillMaxWidth().height(if(compact)50.dp else 64.dp),
-                verticalAlignment=Alignment.CenterVertically){
-                Box(Modifier.size(33.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF07594F)),contentAlignment=Alignment.Center){
-                    Symbol("fork",Color.White,24)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)){
-                    Txt("律拍",if(compact)18 else 20,c.ink,Bold)
-                    Txt(CREDIT,if(compact)10 else 11,c.sub)
-                }
-                Txt("A4 = 442 Hz",if(compact)12 else 14,c.sub,Semi)
-                Spacer(Modifier.width(2.dp))
-                Box(Modifier.size(44.dp).clip(CircleShape).hit("使用帮助"){go(Page.HELP)},contentAlignment=Alignment.Center){
-                    Box(Modifier.size(23.dp).border(1.6.dp,c.sub,CircleShape),contentAlignment=Alignment.Center){Txt("?",15,c.sub,Bold)}
-                }
-            }else Spacer(Modifier.height(5.dp))
-            val gap=if(mini)6.dp else if(compact)9.dp else 13.dp
-            val content=available-(if(low)5.dp else if(compact)50.dp else 64.dp)-gap*2-2.dp
-            if(wide){
-                Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(gap)){
-                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState())){
-                        TunerPanel((content+gap).coerceAtLeast(290.dp),mic,go)
-                    }
-                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState())){
-                        BeatPanel((content+gap).coerceAtLeast(285.dp),go)
-                    }
-                }
-            }else{
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(gap)){
-                    val tuneHeight=if(mini) (content-266.dp).coerceIn(232.dp,261.dp)
-                        else (content*.525f).coerceAtLeast(266.dp)
-                    TunerPanel(tuneHeight,mic,go)
-                    BeatPanel((content-tuneHeight).coerceAtLeast(248.dp),go)
-                }
-            }
-            Spacer(Modifier.height(gap))
+        val layout=HomeLayout(maxWidth.value,maxHeight.value)
+        val system=LocalDensity.current
+        val density=remember(system,layout.scale){
+            Density(system.density*layout.scale,system.fontScale)
+        }
+        // Scale controls, text, touch targets and the Canvas together. Insets and
+        // settings dialogs keep the device's original density.
+        CompositionLocalProvider(LocalDensity provides density){
+            HomePanels(maxWidth/layout.scale,maxHeight/layout.scale,layout.wide,mic,go)
         }
     }
     if(page!=Page.NONE)Options(page){page=Page.NONE}
+}
+
+@Composable private fun HomePanels(maxWidth:Dp,maxHeight:Dp,wide:Boolean,mic:()->Unit,go:(Page)->Unit){
+    val c=Ink.current
+    val low=maxHeight<480.dp
+    val compact=maxWidth<370.dp || maxHeight<700.dp
+    val mini=!wide && maxHeight<625.dp
+    val hPad=when{wide->14;maxWidth>=600.dp->38;compact->10;else->16}
+    val available=maxHeight
+    Column(Modifier.fillMaxSize().padding(horizontal=hPad.dp)){
+        if(!low)Row(Modifier.fillMaxWidth().height(if(compact)50.dp else 64.dp),
+            verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.size(33.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF07594F)),contentAlignment=Alignment.Center){
+                Symbol("fork",Color.White,24)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)){
+                Txt("律拍",if(compact)18 else 20,c.ink,Bold)
+                Txt(CREDIT,if(compact)10 else 11,c.sub)
+            }
+            Txt("A4 = 442 Hz",if(compact)12 else 14,c.sub,Semi)
+            Spacer(Modifier.width(2.dp))
+            Box(Modifier.size(44.dp).clip(CircleShape).hit("使用帮助"){go(Page.HELP)},contentAlignment=Alignment.Center){
+                Box(Modifier.size(23.dp).border(1.6.dp,c.sub,CircleShape),contentAlignment=Alignment.Center){Txt("?",15,c.sub,Bold)}
+            }
+        }else Spacer(Modifier.height(5.dp))
+        val gap=if(mini)6.dp else if(compact)9.dp else 13.dp
+        val content=available-(if(low)5.dp else if(compact)50.dp else 64.dp)-gap*2-2.dp
+        if(wide){
+            Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(gap)){
+                Box(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+                    TunerPanel((content+gap).coerceAtLeast(290.dp),mic,go)
+                }
+                Box(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+                    BeatPanel((content+gap).coerceAtLeast(285.dp),go)
+                }
+            }
+        }else{
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(gap)){
+                val tuneHeight=if(mini) (content-266.dp).coerceIn(232.dp,261.dp)
+                    else (content*.525f).coerceAtLeast(266.dp)
+                TunerPanel(tuneHeight,mic,go)
+                BeatPanel((content-tuneHeight).coerceAtLeast(248.dp),go)
+            }
+        }
+        Spacer(Modifier.height(gap))
+    }
 }

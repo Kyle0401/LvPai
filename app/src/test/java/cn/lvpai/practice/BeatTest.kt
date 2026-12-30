@@ -71,7 +71,7 @@ class BeatTest{
             val r=Rhythm(bpm=137,voice=v,split=Split.TWO)
             val render=Renderer(rate)
             val p=PitchEngine(rate)
-            val dual=PitchEngine(rate)
+            val dual=PitchEngine(rate,PitchMode.DOUBLE_STOP)
             val data=ShortArray(p.hop)
             var last=-100
             var rejected=0

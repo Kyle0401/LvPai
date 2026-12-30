@@ -2,9 +2,13 @@
 
 **安卓通用调音器与节拍器**　·　Android 8.0+　·　A4 固定为 442 Hz　·　离线运行
 
-练习双音时，律拍会分别告诉你两个音各自偏高还是偏低，以及它们之间的音程偏宽还是偏窄。调音器和节拍器可以一起开，切到电子乐谱或锁屏后，节拍器也能继续打拍。
+**Android 1.1.0** 默认识别单音。点「双音」后，律拍会分别显示两个音各自的偏差，以及音程偏宽还是偏窄。练习中可以直接切换模式，节拍器会继续打拍。横屏可并排显示调音器和节拍器，平板和大窗口会同步放大读数、表盘和按钮。
 
-**[下载 Android 安装包 v1.0.0](https://github.com/Kyle0401/LvPai/releases/download/v1.0.0/LvPai-1.0.0.apk)**　·　[版本与校验值](https://github.com/Kyle0401/LvPai/releases/tag/v1.0.0)　·　[图文使用说明](docs/guide.md)　·　[测试报告](docs/testing.md)
+**[Android 1.1.0 测试构建](https://github.com/Kyle0401/LvPai/actions/workflows/android.yml)**　·　[使用说明](docs/guide.md)　·　[测试报告](docs/testing.md)　·　[iPhone、iPad 和 Mac 版](https://github.com/Kyle0401/LvPai/tree/ios-native/ios)
+
+登录 GitHub，打开最近一次成功的 Android 构建，在 **Artifacts** 中下载 `LvPai-Android-debug` 并解压。安装 `LvPai-debug.apk` 后，桌面会出现「律拍测试」。测试版独立安装，设置与正式版分开保存。每次云端构建的调试签名可能不同。
+
+[Android 1.0.0 正式版下载](https://github.com/Kyle0401/LvPai/releases/download/v1.0.0/LvPai-1.0.0.apk)　·　[版本与校验值](https://github.com/Kyle0401/LvPai/releases/tag/v1.0.0)　·　[1.0.0 使用说明](https://github.com/Kyle0401/LvPai/blob/v1.0.0/docs/guide.md)
 
 <p align="center">
   <img src="docs/images/home.png" width="30%" alt="调音和节拍器主界面，当前为十二平均律、4/4 拍和 80 BPM">
@@ -12,12 +16,12 @@
   <img src="docs/images/interval.png" width="30%" alt="音程表盘显示大三度比纯律目标宽 8 音分">
 </p>
 
-<p align="center"><em>主界面、双刻度、音程表盘。后两张截图使用同一组模拟器合成测试音。</em></p>
+<p align="center"><em>1.0.0 的主界面、双刻度和音程表盘。1.1.0 在调音面板下方加入了单音和双音切换按钮。</em></p>
 
 ## 第一次使用
 
-1. 在安卓设备上下载并打开 `LvPai-1.0.0.apk`。从 GitHub 发布页下载时，请在 **Assets** 下选择后缀为 `.apk` 的文件。
-2. 点左上方的律制名称，选择调音标准。点「开启调音」，允许使用麦克风，持续演奏一个音或两个音。
+1. 打开「律拍测试」，点左上方的律制名称，选择调音标准。
+2. 点「开启调音」，允许使用麦克风，持续演奏一个音。练习双音时点「双音」，可在「双刻度」和「音程表盘」之间切换。重新启动应用时恢复单音。
 3. 点速度数字输入 BPM，也可以连续点「测速」。点「开始节拍」即可跟拍，点「设置」调整拍号、重音、音色和训练方式。
 
 仅使用节拍器时无需麦克风权限。调音时声音只在设备上实时分析，不保存、不上传。应用切到后台会释放麦克风，返回后可手动重新开启。
@@ -93,7 +97,7 @@ $env:GRADLE_USER_HOME = Join-Path (Get-Location) '.gradle-user-home'
 
 ## 验证范围
 
-v1.0.0 通过 11 项自动测试，已在 Android 15 和 16 模拟器中安装并启动。音准测试使用合成信号。30 组同时起音的八度中，有 2 组未识别出第二个音。实体手机的收音、实琴揉弦、蓝牙延迟和外放串音仍需实测。[查看测试条件与原始统计](docs/testing.md)
+1.1.0 通过 14 项单元测试。音准测试使用合成信号。30 组同时起音的八度中，有 2 组未识别出第二个音。实体手机的收音、实琴揉弦、蓝牙延迟和外放串音仍需实测。[查看测试条件与原始统计](docs/testing.md)
 
 核心代码包括[律制与音程换算](app/src/main/java/cn/lvpai/practice/Tuning.kt)、[音高识别](app/src/main/java/cn/lvpai/practice/PitchEngine.kt)、[节拍与训练](app/src/main/java/cn/lvpai/practice/Rhythm.kt)和[后台播放](app/src/main/java/cn/lvpai/practice/BeatService.kt)。
 

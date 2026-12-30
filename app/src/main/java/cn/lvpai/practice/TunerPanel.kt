@@ -28,12 +28,16 @@ import kotlin.math.*
     val tuning=Studio.tuning
     val active=Studio.microphone
     val dial=Studio.dial
+    val selection=Studio.selection
+    val doubleStop=selection.mode==PitchMode.DOUBLE_STOP
     val small=h<325.dp
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min=h).clip(RoundedCornerShape(26.dp)).background(c.surface)){
         val narrow=maxWidth<335.dp
         val pad=if(narrow)12.dp else 18.dp
         val panelWidth=maxWidth
-        val meterHeight=(h-if(small)112.dp else 140.dp).coerceIn(120.dp,456.dp)
+        val stacked=doubleStop && panelWidth-pad*2 < 268.dp*maxOf(1f,LocalDensity.current.fontScale)
+        val footerExtra=if(stacked)48.dp else 0.dp
+        val meterHeight=(h-footerExtra-(if(small)112.dp else 140.dp)).coerceAtLeast(110.dp)
         Column(Modifier.fillMaxWidth().heightIn(min=h).padding(horizontal=pad,vertical=if(h<265.dp)5.dp else if(small)10.dp else 14.dp),
             verticalArrangement=Arrangement.SpaceBetween){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
@@ -46,10 +50,10 @@ import kotlin.math.*
                     font=if(narrow)12 else 14,access=if(active)"关闭调音" else "开启调音")
             }
             val s=Studio.audio
-            var lastLo by remember(tuning){mutableStateOf<Int?>(null)}
-            var lastHi by remember(tuning){mutableStateOf<Int?>(null)}
+            var lastLo by remember(tuning,selection){mutableStateOf<Int?>(null)}
+            var lastHi by remember(tuning,selection){mutableStateOf<Int?>(null)}
             val lo=if(s.lo>0)tuning.pitch(s.lo,lastLo) else null
-            val hi=if(s.hi>0)tuning.pitch(s.hi,lastHi) else null
+            val hi=if(doubleStop && s.hi>0)tuning.pitch(s.hi,lastHi) else null
             SideEffect{lastLo=lo?.midi;lastHi=hi?.midi}
             if(lo!=null && hi!=null){
                 Duo(lo,hi,dial,meterHeight,small,narrow)
@@ -58,7 +62,7 @@ import kotlin.math.*
                 val col=if(value==null)c.sub else indicator(value)
                 Column(Modifier.fillMaxWidth().heightIn(min=meterHeight),horizontalAlignment=Alignment.CenterHorizontally,
                     verticalArrangement=Arrangement.Center){
-                    val arcH=minOf(meterHeight*.61f,panelWidth*.32f,152.dp)
+                    val arcH=minOf(meterHeight*.61f,panelWidth*.32f)
                     Box(Modifier.fillMaxWidth().height(arcH),contentAlignment=Alignment.BottomCenter){
                         ArcMeter(value,50,c)
                         if(lo!=null) Txt(lo.note, if(small)38 else if(h>420.dp)60 else 48, c.ink,Bold)
@@ -75,27 +79,50 @@ import kotlin.math.*
                     if(lo!=null){
                         Txt(delta(lo.cents),if(small)18 else 23,col,Bold)
                         Txt("${fmt(lo.hz,2)} Hz    /    目标 ${fmt(lo.target,2)} Hz",if(narrow)11 else 13,c.sub)
+                        if(doubleStop)Txt("已识别一个音，等待第二个音",12,c.sub)
                     }else{
                         Txt(if(active)"等待琴声" else "调音未开启",if(small)17 else 20,c.ink,Semi)
-                        Txt(if(active)"请持续演奏一个音或两个音" else "开启后自动识别单音与双音",if(narrow)12 else 13,c.sub)
+                        val hint=when {
+                            doubleStop && active -> "请同时持续演奏两个音"
+                            doubleStop -> "开启后同时识别两个音"
+                            active -> "请持续演奏一个音"
+                            else -> "开启后只识别一个音"
+                        }
+                        Txt(hint,if(narrow)12 else 13,c.sub)
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically){
-                Txt("双音视图",if(narrow)12 else 13,c.sub, Semi)
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.clip(RoundedCornerShape(23.dp)).background(c.paper).padding(3.dp)){
-                    listOf("双刻度","音程表盘").forEachIndexed{i,v->
-                        val on=dial==(i==1)
-                        Box(Modifier.height(38.dp).clip(CircleShape).background(if(on)c.green else Color.Transparent)
-                            .semantics{selected=on}.hit(v){Studio.switchView(i==1)}
-                            .padding(horizontal=if(narrow)11.dp else 15.dp),contentAlignment=Alignment.Center){
-                            Txt(v,if(narrow)12 else 13,if(on)c.onGreen else c.sub,Semi)
-                        }
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                if(stacked)ViewSwitch(dial)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    if(doubleStop && !stacked)ViewSwitch(dial)
+                    else Txt("识别模式",if(narrow)12 else 14,c.sub,Semi,Modifier.weight(1f,false))
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.clip(CircleShape).background(c.paper).padding(3.dp)){
+                        Segment("单音",!doubleStop){ Studio.selectMode(PitchMode.SINGLE) }
+                        Segment("双音",doubleStop){ Studio.selectMode(PitchMode.DOUBLE_STOP) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable private fun ViewSwitch(dial:Boolean){
+    Row(Modifier.clip(CircleShape).background(Ink.current.paper).padding(3.dp)){
+        Segment("双刻度",!dial,secondary=true){ Studio.switchView(false) }
+        Segment("音程表盘",dial,secondary=true){ Studio.switchView(true) }
+    }
+}
+
+@Composable private fun Segment(label:String,on:Boolean,secondary:Boolean=false,click:()->Unit){
+    val c=Ink.current
+    val background=when { !on -> Color.Transparent; secondary -> c.tint; else -> c.green }
+    val foreground=when { !on -> c.sub; secondary -> c.green; else -> c.onGreen }
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=38.dp).clip(CircleShape).background(background)
+        .semantics{selected=on}.hit(label,click).padding(horizontal=if(secondary)9.dp else 13.dp),
+        contentAlignment=Alignment.Center){
+        Txt(label,if(secondary)13 else 14,foreground,Semi)
     }
 }
 
@@ -131,7 +158,7 @@ import kotlin.math.*
             }
         }else{
             if(spans.size==1){
-                Box(Modifier.fillMaxWidth().height(minOf(if(small)80.dp else 170.dp,h*.47f)),contentAlignment=Alignment.BottomCenter){
+                Box(Modifier.fillMaxWidth().height(h*.47f),contentAlignment=Alignment.BottomCenter){
                     ArcMeter(span.cents,25,c)
                     Txt(span.name+"  "+span.ratio,if(small)15 else 20,c.ink,Bold)
                 }

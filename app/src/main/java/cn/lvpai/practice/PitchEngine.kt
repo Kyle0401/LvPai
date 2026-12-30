@@ -2,9 +2,11 @@ package cn.lvpai.practice
 
 import kotlin.math.*
 
+enum class PitchMode { SINGLE, DOUBLE_STOP }
+
 /** Four-to-one anti-aliasing followed by a 20 ms hop. Kept free of Android dependencies
  * so offline tests go through the same input path as the microphone. */
-class PitchEngine(val sampleRate: Int) {
+class PitchEngine(val sampleRate: Int, val mode: PitchMode = PitchMode.SINGLE) {
     val hop = sampleRate / 50
     private val rate = sampleRate / 4.0
     private val fir = DoubleArray(41) { j ->
@@ -124,6 +126,9 @@ class PitchEngine(val sampleRate: Int) {
             if(p.mag<ref*0.13 || p.f<30 || matches(first,p.f)<2)continue
             if(matches(first,p.f) in 2..4 && (peaks.count { matches(it.f,p.f)>0 }>=2)) first=p.f
         }
+        // The strongest supported fundamental can be the upper note. In single
+        // mode skip the second voice search and octave evidence altogether.
+        if(mode==PitchMode.SINGLE) return Sound(lo=refined(peaks,first),level=rms)
         val a=peaks.minBy { abs(it.f-first) }
         var other=0.0
         var strength=0.0
@@ -170,23 +175,24 @@ class PitchEngine(val sampleRate: Int) {
                 h in 3..8 && abs(Tuning.cents(it.f/(other*h*.5)))<5}
             other=if(related.isNotEmpty()) related.map{p->p.f/(p.f/other*2).roundToInt()}.average() else 0.0
         }
-        fun refined(base:Double, second:Double):Double {
-            var weight=0.0
-            var total=0.0
-            for(q in peaks){
-                val h=matches(q.f,base)
-                if(h !in 1..7 || (h>1 && matches(q.f,second)>0))continue
-                if(h>1 && abs(q.f/h-base)>max(1.1,base*0.003))continue
-                val w=q.mag * (if(h==1) 2.2 else 1.0)
-                total+=w*(q.f/h)
-                weight+=w
-            }
-            return if(weight>0.0)total/weight else base
-        }
-        val x=refined(first,other)
+        val x=refined(peaks,first,other)
         if(other==0.0)return Sound(x,0.0,rms)
-        val y=refined(other,first)
+        val y=refined(peaks,other,first)
         return Sound(min(x,y),max(x,y),rms)
+    }
+
+    private fun refined(peaks:List<Partial>, base:Double, second:Double=0.0):Double {
+        var weight=0.0
+        var total=0.0
+        for(q in peaks){
+            val h=matches(q.f,base)
+            if(h !in 1..7 || (h>1 && matches(q.f,second)>0))continue
+            if(h>1 && abs(q.f/h-base)>max(1.1,base*0.003))continue
+            val w=q.mag * (if(h==1) 2.2 else 1.0)
+            total+=w*(q.f/h)
+            weight+=w
+        }
+        return if(weight>0.0)total/weight else base
     }
 
     private fun filter(raw:Sound):Sound{

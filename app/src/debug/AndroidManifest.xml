@@ -1,5 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="律拍测试" tools:replace="android:label">
         <activity android:name=".SignalCheckActivity" android:exported="true" android:excludeFromRecents="true"/>
     </application>
 </manifest>
