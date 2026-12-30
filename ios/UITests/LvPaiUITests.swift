@@ -38,6 +38,23 @@ final class LvPaiUITests: XCTestCase {
     }
 
     @MainActor
+    func testTypedTempoAndAccent() {
+        let app = launch()
+        app.buttons["tempo"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("13")
+        XCTAssertFalse(app.buttons["设置速度"].isEnabled)
+        field.typeText("7")
+        app.buttons["设置速度"].tap()
+        XCTAssertTrue(app.buttons["tempo"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["tempo"].label.contains("137"))
+        app.buttons["第 1 拍，强"].tap()
+        XCTAssertTrue(app.buttons["第 1 拍，次强"].exists)
+    }
+
+    @MainActor
     func testSyntheticDoubleStop() {
         let app = launch("-signal-check")
         XCTAssertTrue(app.staticTexts["偏宽 8.0 音分"].waitForExistence(timeout: 5))

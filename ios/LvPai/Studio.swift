@@ -32,6 +32,7 @@ final class Studio: ObservableObject {
         didSet {
             scale = Scale(tuning)
             readings = Readings()
+            if simulated { refresh() }
             save()
         }
     }

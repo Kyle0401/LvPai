@@ -93,7 +93,7 @@ struct Home: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width, height = proxy.size.height
-            let wide = width >= 680 && (width > height || width >= 930)
+            let wide = width >= 680 && width > height
             let compact = height < 460
             let gap: CGFloat = height < 650 ? 8 : 12
             let available = height - (compact ? 0 : 50 + gap) - 2 * gap
@@ -111,7 +111,7 @@ struct Home: View {
                         BeatPanel(height: max(275, space * 0.475), sheet: $sheet)
                     }
                 }
-                .frame(maxWidth: wide ? 1180 : 560)
+                .frame(maxWidth: wide ? 1180 : 630)
                 .padding(.horizontal, width < 360 ? 10 : 16)
                 .padding(.vertical, gap)
                 .frame(maxWidth: .infinity)

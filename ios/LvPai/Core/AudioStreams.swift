@@ -1,4 +1,6 @@
 import AVFoundation
+import AudioToolbox
+import CoreAudio
 import os
 
 /// The audio render thread owns the clock. The display only samples completed beats.
@@ -86,13 +88,17 @@ final class MicrophoneStream: @unchecked Sendable {
         else { return }
         input.frameLength = input.frameCapacity
         samples.withUnsafeBufferPointer { data.update(from: $0.baseAddress!, count: $0.count) }
-        var sent = false
+        // The converter may request more input more than once. Transfer ownership
+        // exactly once without a captured mutable variable in the sendable callback.
+        let packet = OSAllocatedUnfairLock(uncheckedState: Optional(input))
         var error: NSError?
         let status = converter.convert(to: output, error: &error) { _, state in
-            if sent { state.pointee = .noDataNow; return nil }
-            sent = true
-            state.pointee = .haveData
-            return input
+            let buffer = packet.withLockUnchecked { pending -> AVAudioPCMBuffer? in
+                defer { pending = nil }
+                return pending
+            }
+            state.pointee = buffer == nil ? .noDataNow : .haveData
+            return buffer
         }
         guard status != .error, let out = output.floatChannelData?[0] else { return }
         consume(UnsafeBufferPointer(start: out, count: Int(output.frameLength)), click: click)
