@@ -1,0 +1,34 @@
+name: LvPai iOS
+
+on:
+  push:
+    branches: [ios-native, main]
+    paths: ['ios/**']
+  pull_request:
+    branches: [main]
+    paths: ['ios/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test tuning, pitch detection and beat timing
+        run: swift test -c release
+      - name: Build for iPhone and iPad simulators
+        run: |
+          xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Compile release for iOS devices without signing
+        run: |
+          xcodebuild -quiet -project LvPai.xcodeproj -scheme LvPai -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
