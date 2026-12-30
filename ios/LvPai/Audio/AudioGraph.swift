@@ -1,15 +1,27 @@
 import AVFoundation
 
-@MainActor
-final class AudioGraph {
+/// Serialize engine changes off the UI thread, including on iOS 17 where the
+/// audio session only provides synchronous activation and deactivation.
+actor AudioGraph {
     private var engine: AVAudioEngine?
     private var input: MicrophoneStream?
-    var sound: Sound { input?.sound ?? Sound() }
     var isRunning: Bool { engine?.isRunning == true }
 
-    func start(output: BeatOutput?, record: Bool) throws {
+    func start(output: BeatOutput?, record: Bool) throws -> MicrophoneStream? {
+        // Cancelled requests may reach the actor after a newer request.
+        try Task.checkCancellation()
         stop(deactivate: false)
-        guard output != nil || record else { deactivate(); return }
+        guard output != nil || record else { deactivate(); return nil }
+        do {
+            try configure(output: output, record: record)
+            return input
+        } catch {
+            stop(deactivate: true)
+            throw error
+        }
+    }
+
+    private func configure(output: BeatOutput?, record: Bool) throws {
         let session = AVAudioSession.sharedInstance()
         if record {
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
@@ -48,7 +60,7 @@ final class AudioGraph {
         try graph.start()
     }
 
-    func stop(deactivate release: Bool = true) {
+    private func stop(deactivate release: Bool) {
         engine?.stop()
         if input != nil { engine?.inputNode.removeTap(onBus: 0) }
         input = nil

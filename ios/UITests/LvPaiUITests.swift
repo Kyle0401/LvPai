@@ -28,10 +28,17 @@ final class LvPaiUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tempo"].label.contains("81"))
         app.buttons["开始节拍"].tap()
         XCTAssertTrue(app.buttons["暂停节拍"].waitForExistence(timeout: 4))
+        // The transport buttons update immediately. A bar label requires
+        // the audio renderer to have delivered a real tick.
+        let bar = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "第 [0-9]+ 小节.*")).firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["开启调音"].exists)
         app.buttons["暂停节拍"].tap()
         XCTAssertTrue(app.buttons["继续节拍"].waitForExistence(timeout: 3))
+        let pausedBar = bar.label
         app.buttons["继续节拍"].tap()
+        let advanced = NSPredicate(format: "label MATCHES %@ AND label != %@", "第 [0-9]+ 小节.*", pausedBar)
+        XCTAssertTrue(app.staticTexts.matching(advanced).firstMatch.waitForExistence(timeout: 8))
         app.buttons["停止节拍"].tap()
         XCTAssertTrue(app.buttons["开始节拍"].exists)
         XCTAssertFalse(app.buttons["停止节拍"].exists)
@@ -47,9 +54,16 @@ final class LvPaiUITests: XCTestCase {
         field.typeText("13")
         XCTAssertFalse(app.buttons["设置速度"].isEnabled)
         field.typeText("7")
-        app.buttons["设置速度"].tap()
-        XCTAssertTrue(app.buttons["tempo"].waitForExistence(timeout: 4))
-        XCTAssertTrue(app.buttons["tempo"].label.contains("137"))
+        XCTAssertEqual(field.value as? String, "137")
+        let confirm = app.buttons["设置速度"]
+        XCTAssertTrue(confirm.isEnabled)
+        // Tapping a control with XCTest can first collapse the iPad keyboard,
+        // moving the whole sheet between hit-testing and the touch event.
+        let dismissKeyboard = app.keyboards.buttons["隐藏键盘"].firstMatch
+        if dismissKeyboard.exists && dismissKeyboard.isHittable { dismissKeyboard.tap() }
+        confirm.tap()
+        let expected = NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "tempo", "137 BPM")
+        XCTAssertTrue(app.buttons.matching(expected).firstMatch.waitForExistence(timeout: 5))
         app.buttons["第 1 拍，强"].tap()
         XCTAssertTrue(app.buttons["第 1 拍，次强"].exists)
     }

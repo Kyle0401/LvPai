@@ -89,21 +89,26 @@ struct Options: View {
     private var tempo: some View {
         let value = Int(digits) ?? 0
         let valid = (20...400).contains(value)
+        func applyTempo() {
+            guard valid else { return }
+            studio.setTempo(value)
+            dismiss()
+        }
         return VStack(spacing: 16) {
             HStack {
                 TextField("20～400", text: $digits)
                     .font(.system(size: 32, weight: .semibold, design: .rounded))
                     .keyboardType(.numberPad).focused($enteringBPM)
+                    .submitLabel(.done)
+                    .onSubmit(applyTempo)
                     .accessibilityLabel("起始速度")
                     .onChange(of: digits) { _, new in digits = String(new.filter(\.isNumber).prefix(3)) }
                     .onAppear { enteringBPM = true }
                 Text("BPM").font(.headline).foregroundStyle(Ink.sub)
             }.padding(.horizontal, 15).padding(.vertical, 12)
                 .background(Ink.paper, in: RoundedRectangle(cornerRadius: 15))
-            Button("设置速度") {
-                studio.setTempo(value)
-                dismiss()
-            }.buttonStyle(Pill(style: .primary, wide: true)).disabled(!valid)
+            Button("设置速度", action: applyTempo)
+                .buttonStyle(Pill(style: .primary, wide: true)).disabled(!valid)
         }
     }
 

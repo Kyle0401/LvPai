@@ -55,6 +55,8 @@ final class Studio: ObservableObject {
     private var scale: Scale
     private var output: BeatOutput?
     private let audio = AudioGraph()
+    private var audioTask: Task<Void, Never>?
+    private var input: MicrophoneStream?
     private var poll: Timer?
     private var subscriptions = Set<AnyCancellable>()
     private var commands: [(MPRemoteCommand, Any)] = []
@@ -169,8 +171,12 @@ final class Studio: ObservableObject {
                 microphone = false
                 restartAudio()
             }
-        } else if playing && !audio.isRunning {
-            restartAudio()
+        } else if playing && audioTask == nil {
+            Task { [weak self, audio] in
+                guard !(await audio.isRunning), let self, self.foreground, self.playing,
+                    self.audioTask == nil else { return }
+                self.restartAudio()
+            }
         }
         updateDisplay()
     }
@@ -179,19 +185,30 @@ final class Studio: ObservableObject {
     /// A failed input start must not take a running metronome down with it.
     private func restartAudio() {
         routeTask?.cancel()
-        do {
-            try audio.start(output: playing ? output : nil, record: microphone && !simulated)
-        } catch {
-            let hadInput = microphone
-            microphone = false
-            audio.stop()
-            if hadInput && playing {
-                do { try audio.start(output: output, record: false) } catch { playback = .paused; audio.stop() }
-            } else if playing {
-                playback = .paused
+        audioTask?.cancel()
+        input = nil
+        let source = playing ? output : nil
+        let record = microphone && !simulated
+        audioTask = Task { [weak self, audio] in
+            do {
+                let stream = try await audio.start(output: source, record: record)
+                guard !Task.isCancelled, let self else { return }
+                self.input = stream
+                self.audioTask = nil
+            } catch {
+                guard !Task.isCancelled, let self else { return }
+                self.audioTask = nil
+                self.showSettings = false
+                self.alertText = (record ? "无法启动调音。" : "无法播放节拍。") + error.localizedDescription
+                if record { self.microphone = false }
+                if record && self.playing {
+                    self.restartAudio()
+                } else {
+                    if self.playing { self.playback = .paused }
+                    self.updateDisplay()
+                    self.updateNowPlaying()
+                }
             }
-            showSettings = false
-            alertText = (hadInput ? "无法启动调音。" : "无法播放节拍。") + error.localizedDescription
         }
         updateDisplay()
         updateNowPlaying()
@@ -216,7 +233,7 @@ final class Studio: ObservableObject {
             tick = event
             updateNowPlaying()
         }
-        let sound = microphone ? (testSignal ?? audio.sound) : Sound()
+        let sound = microphone ? (testSignal ?? input?.sound ?? Sound()) : Sound()
         let next = Readings(
             low: scale.pitch(sound.low, previous: readings.low?.midi),
             high: scale.pitch(sound.high, previous: readings.high?.midi),
@@ -231,10 +248,7 @@ final class Studio: ObservableObject {
         requesting = false
         microphone = false
         if playing { playback = .paused; tick = output?.tick }
-        audio.stop()
-        routeTask?.cancel()
-        updateDisplay()
-        updateNowPlaying()
+        restartAudio()
     }
 
     private func observeAudio() {

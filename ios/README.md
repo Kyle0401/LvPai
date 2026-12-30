@@ -25,9 +25,12 @@
 
 ## 在自己的 iPhone 或 iPad 上运行
 
-1. 在 Xcode 的 Settings → Accounts 中登录自己的 Apple 账户，连接并信任设备。系统若提示需要开发者模式，请按设备提示操作。
-2. 打开 `LvPai.xcodeproj`，选择蓝色项目图标 → TARGETS → LvPai → Signing & Capabilities。勾选自动签名，选择自己的 Team。项目默认标识符为 `cn.lvpai.practice`，如已被占用可更换为自己唯一的标识符。
-3. 在顶部运行目标中选择连接的设备，按 ⌘R。使用节拍器不申请录音权限，点「开启调音」时再允许麦克风。仓库不含证书、私钥或签名描述文件。
+1. 在 Xcode → Settings → Apple Accounts 中登录自己的 Apple 账户。使用免费账户时，确认 Teams 下出现 Personal Team。若团队列表为空，可先在 [Apple 开发者账户](https://developer.apple.com/account/) 检查是否需要完成注册和确认协议，再回到 Xcode 刷新。
+2. 用数据线连接设备并解锁，按提示信任 Mac。要运行开发版，请在设备的「设置 → 隐私与安全性 → 开发者模式」中打开开关，按提示重启并再次确认。[Apple 开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
+3. 打开 [LvPai.xcodeproj](LvPai.xcodeproj)，选择蓝色项目图标 → TARGETS → LvPai → Signing & Capabilities。勾选自动签名，选择自己的 Team。项目默认标识符为 `cn.lvpai.practice`，若已被占用可改为自己唯一的标识符。请在两台设备上沿用同一标识符。
+4. 顶部运行目标选择已连接的真机，按 ⌘R。另一台设备重复这一步。使用节拍器不申请录音权限，点「开启调音」时再允许麦克风。
+
+免费个人团队的预置描述文件在签发 7 天后过期。届时连接设备，使用原团队和标识符重新构建安装即可，无需先删除 App。详见 [Apple 开发者账户概览](https://developer.apple.com/cn/help/account/basics/about-your-developer-account/)。仓库不含证书、私钥或签名描述文件。
 
 ## 练习
 
