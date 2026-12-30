@@ -34,14 +34,15 @@ struct Pill: ButtonStyle {
     var style: Style = .soft
     var wide = false
     var height: CGFloat = 44
+    var scale: CGFloat = 1
     @Environment(\.isEnabled) var enabled
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: wide ? 16 : 14, weight: .semibold))
+            .font(.system(size: (wide ? 16 : 14) * scale, weight: .semibold))
             .lineLimit(1).minimumScaleFactor(0.76)
-            .padding(.horizontal, 13)
-            .frame(minWidth: 44, maxWidth: wide ? .infinity : nil, minHeight: height)
+            .padding(.horizontal, 13 * scale)
+            .frame(minWidth: 44 * scale, maxWidth: wide ? .infinity : nil, minHeight: height * scale)
             .foregroundStyle(style == .primary ? Ink.onGreen : style == .plain ? Ink.text : Ink.green)
             .background(style == .primary ? Ink.green : style == .plain ? Ink.paper : Ink.tint, in: Capsule())
             .contentShape(Capsule())
@@ -51,9 +52,9 @@ struct Pill: ButtonStyle {
 }
 
 extension View {
-    func panel(height: CGFloat) -> some View {
-        self.padding(.horizontal, height < 290 ? 13 : 17)
-            .padding(.vertical, height < 300 ? 8 : 13)
+    func panel(height: CGFloat, scale: CGFloat = 1) -> some View {
+        self.padding(.horizontal, (height < 290 ? 13 : 17) * scale)
+            .padding(.vertical, (height < 300 ? 8 : 13) * scale)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(Ink.surface, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
             .shadow(color: .black.opacity(0.025), radius: 9, y: 3)
@@ -96,25 +97,28 @@ struct Home: View {
             let wide = width >= 760 && width > height * 0.92
             let compact = height < 460
             let gap: CGFloat = height < 650 ? 8 : 14
-            let headerHeight: CGFloat = wide ? 56 : 50
-            let available = max(0, height - (compact ? 0 : headerHeight + gap) - 2 * gap)
+            let baseHeaderHeight: CGFloat = wide ? 56 : 50
+            let baseAvailable = max(0, height - (compact ? 0 : baseHeaderHeight + gap) - 2 * gap)
+            let panelScale = wide ? min(1.35, max(1, baseAvailable / 760)) : 1
+            let headerHeight = compact ? 0 : baseHeaderHeight * panelScale
+            let available = max(0, height - headerHeight - (compact ? 0 : gap) - 2 * gap)
             let panelHeight = wide
-                ? min(760, max(410, available - 4))
+                ? max(410, available - 44)
                 : min(560, max(270, available * 0.49))
-            let contentMaxWidth: CGFloat = wide ? 1400 : 720
+            let contentMaxWidth: CGFloat = wide ? min(1800, max(1400, width - 48)) : 720
             ScrollView {
                 VStack(spacing: gap) {
-                    if !compact { header.frame(height: headerHeight) }
+                    if !compact { header(scale: panelScale).frame(height: headerHeight) }
                     if wide {
                         HStack(alignment: .top, spacing: gap) {
-                            TunerPanel(height: panelHeight, sheet: $sheet)
+                            TunerPanel(height: panelHeight, scale: panelScale, sheet: $sheet)
                                 .frame(maxWidth: .infinity)
-                            BeatPanel(height: panelHeight, sheet: $sheet)
+                            BeatPanel(height: panelHeight, scale: panelScale, sheet: $sheet)
                                 .frame(maxWidth: .infinity)
                         }
                     } else {
-                        TunerPanel(height: panelHeight, sheet: $sheet)
-                        BeatPanel(height: panelHeight, sheet: $sheet)
+                        TunerPanel(height: panelHeight, scale: 1, sheet: $sheet)
+                        BeatPanel(height: panelHeight, scale: 1, sheet: $sheet)
                     }
                 }
                 .frame(maxWidth: contentMaxWidth)
@@ -146,21 +150,21 @@ struct Home: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 9) {
+    private func header(scale: CGFloat = 1) -> some View {
+        HStack(spacing: 9 * scale) {
             Brand()
             VStack(alignment: .leading, spacing: 2) {
-                Text("律拍").font(.system(size: 21, weight: .bold))
-                Text("开发者  Kyle/林俊烨").font(.system(size: 11)).foregroundStyle(Ink.sub)
+                Text("律拍").font(.system(size: 21 * scale, weight: .bold))
+                Text("开发者  Kyle/林俊烨").font(.system(size: 11 * scale)).foregroundStyle(Ink.sub)
             }
             Spacer(minLength: 3)
             Text(studio.simulated ? "测试信号" : "A4 = 442 Hz")
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.sub)
+                .font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Ink.sub)
             Button {
                 sheet = .help
             } label: {
-                Image(systemName: "questionmark.circle").font(.system(size: 21))
-                    .foregroundStyle(Ink.sub).frame(width: 44, height: 44).contentShape(Rectangle())
+                Image(systemName: "questionmark.circle").font(.system(size: 21 * scale))
+                    .foregroundStyle(Ink.sub).frame(width: 44 * scale, height: 44 * scale).contentShape(Rectangle())
             }.accessibilityLabel("使用指南")
         }.lineLimit(1).minimumScaleFactor(0.75)
     }
