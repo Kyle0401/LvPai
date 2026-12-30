@@ -45,6 +45,20 @@ final class Studio: ObservableObject {
         }
     }
     @Published var dial: Bool { didSet { save() } }
+    // Start each launch in single mode, independent of the saved double-stop display.
+    @Published var pitchMode: PitchMode = .single {
+        didSet {
+            guard pitchMode != oldValue else { return }
+            readings = Readings()
+            input?.setMode(pitchMode)
+            #if DEBUG
+                if simulated {
+                    testSignal = Self.signalCheck(mode: pitchMode)
+                    refresh()
+                }
+            #endif
+        }
+    }
     @Published private(set) var playback = Playback.stopped
     @Published private(set) var tick: Tick?
     @Published private(set) var microphone = false
@@ -80,7 +94,10 @@ final class Studio: ObservableObject {
         observeAudio()
         #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-signal-check") {
-                testSignal = Self.signalCheck()
+                // The synthetic fixture is a double stop so the debug UI test
+                // can exercise both display styles. Normal launches remain single-note.
+                pitchMode = .doubleStop
+                testSignal = Self.signalCheck(mode: pitchMode)
                 tuning = Tuning(temperament: .just)
                 scale = Scale(tuning)
                 dial = ProcessInfo.processInfo.arguments.contains("-interval")
@@ -189,10 +206,13 @@ final class Studio: ObservableObject {
         input = nil
         let source = playing ? output : nil
         let record = microphone && !simulated
+        let mode = pitchMode
         audioTask = Task { [weak self, audio] in
             do {
-                let stream = try await audio.start(output: source, record: record)
+                let stream = try await audio.start(output: source, record: record, mode: mode)
                 guard !Task.isCancelled, let self else { return }
+                // A choice made while the audio session was starting takes priority.
+                stream?.setMode(self.pitchMode)
                 self.input = stream
                 self.audioTask = nil
             } catch {
@@ -329,8 +349,8 @@ final class Studio: ObservableObject {
     }
 
     #if DEBUG
-        private static func signalCheck() -> Sound {
-            let pitch = PitchEngine(sampleRate: 48000)
+        private static func signalCheck(mode: PitchMode) -> Sound {
+            let pitch = PitchEngine(sampleRate: 48000, mode: mode)
             let a = 442 * exp2(-3.0 / 1200), b = 552.5 * exp2(5.0 / 1200)
             var result = Sound()
             for n in 0..<14 {

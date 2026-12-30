@@ -85,6 +85,19 @@ final class LvPaiUITests: XCTestCase {
     }
 
     @MainActor
+    func testManualPitchModeSwitch() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["单音"].exists)
+        XCTAssertTrue(app.buttons["双音"].exists)
+        XCTAssertTrue(app.staticTexts["开启后只识别一个音"].waitForExistence(timeout: 3))
+        app.buttons["双音"].tap()
+        XCTAssertTrue(app.staticTexts["开启后同时识别两个音"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["双刻度"].waitForExistence(timeout: 3))
+        app.buttons["单音"].tap()
+        XCTAssertTrue(app.staticTexts["开启后只识别一个音"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testMeterAndTuning() {
         let app = launch()
         app.buttons["tuning"].tap()

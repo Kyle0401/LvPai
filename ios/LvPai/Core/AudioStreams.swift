@@ -37,18 +37,29 @@ final class BeatOutput: @unchecked Sendable {
 /// Taps may contain any number of frames. Read the first microphone channel,
 /// convert unusual hardware rates on the analysis queue and retain partial hops.
 final class MicrophoneStream: @unchecked Sendable {
+    private struct Analysis {
+        var mode: PitchMode
+        var revision = 0
+        var sound = Sound()
+    }
+
     private let queue = DispatchQueue(label: "cn.lvpai.analysis", qos: .userInitiated)
     private let capacity = DispatchSemaphore(value: 4)
-    private let result = OSAllocatedUnfairLock(initialState: Sound())
-    private let pitch: PitchEngine
+    private let analysis: OSAllocatedUnfairLock<Analysis>
+    private let sampleRate: Int
+    // Only the serial analysis queue touches the active detector and partial buffers.
+    private var activeRevision = 0
+    private var pitch: PitchEngine
     private let converter: AVAudioConverter?
     private var hop: [Float] = []
     private var nearClick = false
-    var sound: Sound { result.withLock { $0 } }
+    var sound: Sound { analysis.withLock { $0.sound } }
 
-    init(rate: Double) throws {
+    init(rate: Double, mode: PitchMode = .single) throws {
         let native = rate == 44100 || rate == 48000
-        pitch = PitchEngine(sampleRate: native ? Int(rate) : 48000)
+        sampleRate = native ? Int(rate) : 48000
+        analysis = OSAllocatedUnfairLock(initialState: Analysis(mode: mode))
+        pitch = PitchEngine(sampleRate: sampleRate, mode: mode)
         if native {
             converter = nil
         } else {
@@ -62,13 +73,31 @@ final class MicrophoneStream: @unchecked Sendable {
         hop.reserveCapacity(pitch.hop)
     }
 
+    // Invalidate the old reading immediately without interrupting the input tap or metronome.
+    func setMode(_ mode: PitchMode) {
+        analysis.withLock {
+            guard $0.mode != mode else { return }
+            $0 = Analysis(mode: mode, revision: $0.revision + 1)
+        }
+    }
+
     func submit(_ buffer: AVAudioPCMBuffer, click: Bool) {
         guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0,
+            let revision = analysis.withLockIfAvailable({ $0.revision }),
             capacity.wait(timeout: .now()) == .success
         else { return }
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
         queue.async { [self] in
             defer { capacity.signal() }
+            let current = analysis.withLock { ($0.mode, $0.revision) }
+            guard revision == current.1 else { return }
+            if revision != activeRevision {
+                activeRevision = revision
+                pitch = PitchEngine(sampleRate: sampleRate, mode: current.0)
+                converter?.reset()
+                hop.removeAll(keepingCapacity: true)
+                nearClick = false
+            }
             if let converter {
                 resample(samples, using: converter, click: click)
             } else {
@@ -112,7 +141,9 @@ final class MicrophoneStream: @unchecked Sendable {
             hop.append(contentsOf: samples[start..<end])
             if hop.count == pitch.hop {
                 let newSound = pitch.accept(hop, nearClick: nearClick)
-                result.withLock { $0 = newSound }
+                analysis.withLock {
+                    if $0.revision == activeRevision { $0.sound = newSound }
+                }
                 hop.removeAll(keepingCapacity: true)
                 nearClick = false
             }

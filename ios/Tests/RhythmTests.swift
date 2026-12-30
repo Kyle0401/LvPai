@@ -77,7 +77,8 @@ import Testing
     for v in Timbre.allCases {
         let r = Rhythm(bpm: 137, split: .two, timbre: v)
         let renderer = BeatRenderer(rate: 48000)
-        let single = PitchEngine(sampleRate: 48000), duo = PitchEngine(sampleRate: 48000)
+        let single = PitchEngine(sampleRate: 48000)
+        let duo = PitchEngine(sampleRate: 48000, mode: .doubleStop)
         var data = [Float](repeating: 0, count: single.hop)
         var falseNotes = 0, good = 0
         for j in 0..<250 {

@@ -6,7 +6,7 @@ import Testing
 @Test func inputPacketSizesAndResampling() async throws {
     for rate in [16000.0, 44100, 48000, 96000] {
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
-        let stream = try MicrophoneStream(rate: rate)
+        let stream = try MicrophoneStream(rate: rate, mode: .doubleStop)
         var offset = 0
         for time in [0.059, 0.047, 0.071, 0.062] {
             let n = Int(rate * time)

@@ -1,8 +1,13 @@
 import Foundation
 
+enum PitchMode: Sendable {
+    case single, doubleStop
+}
+
 /// 20 ms hops. A stream is confined to the analysis queue; no audio is saved.
 final class PitchEngine {
     let hop: Int
+    let mode: PitchMode
     private let rate: Double
     private let coefficients: [Double] = (0...40).map { j in
         let x = Double(j - 20)
@@ -18,8 +23,9 @@ final class PitchEngine {
     private var lastLow = 0.0
     private let octave = OctaveEvidence()
 
-    init(sampleRate: Int) {
+    init(sampleRate: Int, mode: PitchMode = .single) {
         precondition(sampleRate == 48000 || sampleRate == 44100)
+        self.mode = mode
         hop = sampleRate / 50
         rate = Double(sampleRate) / 4
     }
@@ -122,6 +128,22 @@ final class PitchEngine {
                 first = p.f
             }
         }
+        func refine(_ base: Double, avoiding second: Double = 0) -> Double {
+            var weight = 0.0, total = 0.0
+            for q in peaks {
+                let h = harmonic(q.f, base)
+                guard (1...7).contains(h) else { continue }
+                let estimate = q.f / Double(h)
+                if h > 1 && (harmonic(q.f, second) > 0 || abs(estimate - base) > max(1.1, base * 0.003)) { continue }
+                let w = q.mag * (h == 1 ? 2.2 : 1)
+                total += w * estimate
+                weight += w
+            }
+            return weight > 0 ? total / weight : base
+        }
+        // Track the best-supported fundamental, even when it is the higher note.
+        // Single mode never searches for a second voice or accumulates octave evidence.
+        guard mode == .doubleStop else { return Sound(low: refine(first), level: rms) }
         let low = peaks.min { abs($0.f - first) < abs($1.f - first) }!
         var other = 0.0, strength = 0.0
         for p in peaks {
@@ -169,19 +191,6 @@ final class PitchEngine {
                 return p.f / h
             }
             other = related.isEmpty ? 0 : related.reduce(0, +) / Double(related.count)
-        }
-        func refine(_ base: Double, avoiding second: Double) -> Double {
-            var weight = 0.0, total = 0.0
-            for q in peaks {
-                let h = harmonic(q.f, base)
-                guard (1...7).contains(h) else { continue }
-                let estimate = q.f / Double(h)
-                if h > 1 && (harmonic(q.f, second) > 0 || abs(estimate - base) > max(1.1, base * 0.003)) { continue }
-                let w = q.mag * (h == 1 ? 2.2 : 1)
-                total += w * estimate
-                weight += w
-            }
-            return weight > 0 ? total / weight : base
         }
         let x = refine(first, avoiding: other)
         guard other > 0 else { return Sound(low: x, level: rms) }

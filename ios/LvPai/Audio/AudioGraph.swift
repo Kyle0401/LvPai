@@ -7,13 +7,13 @@ actor AudioGraph {
     private var input: MicrophoneStream?
     var isRunning: Bool { engine?.isRunning == true }
 
-    func start(output: BeatOutput?, record: Bool) throws -> MicrophoneStream? {
+    func start(output: BeatOutput?, record: Bool, mode: PitchMode) throws -> MicrophoneStream? {
         // Cancelled requests may reach the actor after a newer request.
         try Task.checkCancellation()
         stop(deactivate: false)
         guard output != nil || record else { deactivate(); return nil }
         do {
-            try configure(output: output, record: record)
+            try configure(output: output, record: record, mode: mode)
             return input
         } catch {
             stop(deactivate: true)
@@ -21,7 +21,7 @@ actor AudioGraph {
         }
     }
 
-    private func configure(output: BeatOutput?, record: Bool) throws {
+    private func configure(output: BeatOutput?, record: Bool, mode: PitchMode) throws {
         let session = AVAudioSession.sharedInstance()
         if record {
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
@@ -50,7 +50,7 @@ actor AudioGraph {
             guard format.sampleRate > 0, format.channelCount > 0, !format.isInterleaved,
                 format.commonFormat == .pcmFormatFloat32
             else { throw AudioFailure.input }
-            let stream = try MicrophoneStream(rate: format.sampleRate)
+            let stream = try MicrophoneStream(rate: format.sampleRate, mode: mode)
             input = stream
             mic.installTap(onBus: 0, bufferSize: 960, format: format) { buffer, _ in
                 stream.submit(buffer, click: output?.nearClick ?? false)

@@ -116,15 +116,15 @@ struct Options: View {
         HStack {
             Brand()
             VStack(alignment: .leading, spacing: 3) {
-                Text("律拍  1.0.0").font(.headline)
+                Text("律拍  \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").font(.headline)
                 Text("开发者  Kyle/林俊烨").font(.subheadline).foregroundStyle(Ink.green)
             }
         }
         OptionGroup("开始调音") {
-            Hint("点左上方的律制名称换调。开启调音后允许麦克风，保持一个长音。指针偏左时升高音高，偏右时降低音高。A4 固定为 442 Hz。")
+            Hint("每次启动默认选「单音」。点「开启调音」并允许使用麦克风，保持一个长音。指针偏左时升高音高，偏右时降低音高。点左上方的律制名称换调。A4 固定为 442 Hz。")
         }
         OptionGroup("练习双音") {
-            Hint("「双刻度」分别显示两个音的偏差。「音程表盘」按纯律比较两音距离，偏宽时收窄，偏窄时拉开。三全音同时列出增四度和减五度。")
+            Hint("在调音面板下方选「双音」，随时可以切回「单音」。「双刻度」分别显示两个音的偏差。「音程表盘」按纯律比较两音距离，偏宽时收窄，偏窄时拉开。三全音同时列出增四度和减五度。")
             Hint("八度的泛音容易重合，有时只能识别一个音。先保持低音，再加入高音，尽量减少揉弦。")
         }
         OptionGroup("节拍和训练") {

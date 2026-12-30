@@ -51,8 +51,8 @@ private func tone(
     return samples
 }
 
-private func analyze(_ rate: Int, _ x: [Double], _ y: [Double]? = nil) -> [Sound] {
-    let engine = PitchEngine(sampleRate: rate)
+private func analyze(_ rate: Int, _ x: [Double], _ y: [Double]? = nil, mode: PitchMode = .single) -> [Sound] {
+    let engine = PitchEngine(sampleRate: rate, mode: mode)
     return (0..<100).map { frame in
         let start = frame * engine.hop
         let pcm = (start..<(start + engine.hop)).map { i -> Float in
@@ -77,7 +77,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
 @Test func screenshotSignal() throws {
     let a = 442 * exp2(-3.0 / 1200)
     let b = 552.5 * exp2(5.0 / 1200)
-    let engine = PitchEngine(sampleRate: 48000)
+    let engine = PitchEngine(sampleRate: 48000, mode: .doubleStop)
     var sound = Sound()
     for n in 0..<14 {
         let pcm = (0..<engine.hop).map { i -> Float in
@@ -111,6 +111,17 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
     #expect(Double(baseline) >= 0.95 * 75 * 61)
 }
 
+@Test func singleModeTracksTheDominantVoiceOnly() {
+    for rate in [44100, 48000] {
+        let low = tone(rate, 442, 0.38, bow)
+        let high = tone(rate, 552.5, 1, bow)
+        let single = analyze(rate, low, high)
+        #expect(single.allSatisfy { $0.high == 0 })
+        #expect(score(single, 552.5) >= 70)
+        #expect(score(analyze(rate, low, high, mode: .doubleStop), 442, 552.5) >= 70)
+    }
+}
+
 @Test func concurrentTones() {
     var duo = 0, octaves = 0, missed = 0
     for a in [196.444444, 442.0] {
@@ -120,7 +131,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
                 for ct in [-20.0, -10, 0, 10, 20] {
                     let b = a * ratio * exp2(ct / 1200)
                     let y = tone(48000, b, pow(10, db / 20), bow)
-                    let frames = analyze(48000, x, y)
+                    let frames = analyze(48000, x, y, mode: .doubleStop)
                     let ok = score(frames, a, b)
                     if ratio == 2 {
                         octaves += ok
@@ -146,7 +157,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
 @Test func delayedOctaveAndRelease() {
     let x = tone(48000, 442, 1, bow)
     let y = tone(48000, 884, 1, bow, range: 24000..<72000)
-    let samples = analyze(48000, x, y)
+    let samples = analyze(48000, x, y, mode: .doubleStop)
     #expect(samples.prefix(22).allSatisfy { $0.high == 0 })
     #expect(samples[38...68].filter { $0.high > 0 }.count >= 28)
     #expect(samples.suffix(10).allSatisfy { $0.high == 0 })
@@ -174,7 +185,7 @@ private func score(_ frames: [Sound], _ a: Double, _ b: Double = 0) -> Int {
         for interval in [3, 4, 7, 8, 9] {
             let b = Scale().hz(key + interval)
             let y = tone(44100, b, 0.7, [1, 0.1, 0.043])
-            total += score(analyze(44100, x, y), a, b)
+            total += score(analyze(44100, x, y, mode: .doubleStop), a, b)
         }
     }
     print("Mixed \(total)/2250")

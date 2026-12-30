@@ -6,6 +6,7 @@ struct TunerPanel: View {
     @EnvironmentObject private var studio: Studio
     private var short: Bool { height < 320 }
     private var middle: CGFloat { height - (height < 300 ? 104 : 114) }
+    private var doubleStop: Bool { studio.pitchMode == .doubleStop }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,7 +32,8 @@ struct TunerPanel: View {
                 .accessibilityLabel(studio.microphone ? "关闭调音" : "开启调音")
             }
             Group {
-                if let low = studio.readings.low, let high = studio.readings.high, !studio.readings.intervals.isEmpty {
+                if doubleStop, let low = studio.readings.low, let high = studio.readings.high,
+                    !studio.readings.intervals.isEmpty {
                     duo(low, high, studio.readings.intervals)
                 } else {
                     single(studio.readings.low)
@@ -39,32 +41,41 @@ struct TunerPanel: View {
             }
             .monospacedDigit()
             .frame(maxWidth: .infinity, minHeight: middle)
-            HStack(spacing: 6) {
-                Text("双音视图").font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.sub)
-                Spacer(minLength: 2)
+            HStack(spacing: 8) {
+                if doubleStop {
+                    HStack(spacing: 0) {
+                        segment("双刻度", selected: !studio.dial, secondary: true) { studio.dial = false }
+                        segment("音程表盘", selected: studio.dial, secondary: true) { studio.dial = true }
+                    }
+                    .padding(3).background(Ink.paper, in: Capsule())
+                    .accessibilityElement(children: .contain).accessibilityLabel("双音视图")
+                } else {
+                    Text("识别模式").font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.sub)
+                }
+                Spacer(minLength: 0)
                 HStack(spacing: 0) {
-                    segment("双刻度", dial: false)
-                    segment("音程表盘", dial: true)
+                    segment("单音", selected: !doubleStop) { studio.pitchMode = .single }
+                    segment("双音", selected: doubleStop) { studio.pitchMode = .doubleStop }
                 }
                 .padding(3).background(Ink.paper, in: Capsule())
+                .accessibilityElement(children: .contain).accessibilityLabel("识别模式")
             }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .panel(height: height)
     }
 
-    private func segment(_ name: String, dial: Bool) -> some View {
-        let active = dial == studio.dial
-        return Button {
-            studio.dial = dial
-        } label: {
-            Text(name).font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(active ? Ink.onGreen : Ink.sub)
-                .padding(.horizontal, 14).frame(height: 38)
-                .background(active ? Ink.green : .clear, in: Capsule())
+    private func segment(
+        _ name: String, selected: Bool, secondary: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(name).font(.system(size: secondary ? 13 : 14, weight: .semibold))
+                .foregroundStyle(selected ? (secondary ? Ink.green : Ink.onGreen) : Ink.sub)
+                .padding(.horizontal, secondary ? 10 : 16).frame(minWidth: 44, minHeight: 38)
+                .background(selected ? (secondary ? Ink.tint : Ink.green) : .clear, in: Capsule())
                 .contentShape(Capsule())
         }
-        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func single(_ note: Pitch?) -> some View {
@@ -90,10 +101,15 @@ struct TunerPanel: View {
                     .foregroundStyle(Ink.indicator(note.deviation))
                 Text("\(decimal(note.frequency, 2)) Hz   /   目标 \(decimal(note.target, 2)) Hz")
                     .font(.system(size: 13)).foregroundStyle(Ink.sub)
+                if doubleStop {
+                    Text("已识别一个音，等待第二个音").font(.system(size: 12)).foregroundStyle(Ink.sub)
+                }
             } else {
                 Text(studio.microphone ? "等待琴声" : "调音未开启")
                     .font(.system(size: short ? 17 : 20, weight: .semibold))
-                Text(studio.microphone ? "请持续演奏一个音或两个音" : "开启后自动识别单音与双音")
+                Text(doubleStop
+                    ? (studio.microphone ? "请同时持续演奏两个音" : "开启后同时识别两个音")
+                    : (studio.microphone ? "请持续演奏一个音" : "开启后只识别一个音"))
                     .font(.system(size: 13)).foregroundStyle(Ink.sub)
             }
         }

@@ -93,26 +93,32 @@ struct Home: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width, height = proxy.size.height
-            let wide = width >= 680 && width > height
+            let wide = width >= 760 && width > height * 0.92
             let compact = height < 460
-            let gap: CGFloat = height < 650 ? 8 : 12
-            let available = height - (compact ? 0 : 50 + gap) - 2 * gap
-            let space = max(0, available - gap)
+            let gap: CGFloat = height < 650 ? 8 : 14
+            let headerHeight: CGFloat = wide ? 56 : 50
+            let available = max(0, height - (compact ? 0 : headerHeight + gap) - 2 * gap)
+            let panelHeight = wide
+                ? min(760, max(410, available - 4))
+                : min(560, max(270, available * 0.49))
+            let contentMaxWidth: CGFloat = wide ? 1400 : 720
             ScrollView {
                 VStack(spacing: gap) {
-                    if !compact { header.frame(height: 50) }
+                    if !compact { header.frame(height: headerHeight) }
                     if wide {
                         HStack(alignment: .top, spacing: gap) {
-                            TunerPanel(height: max(276, available), sheet: $sheet)
-                            BeatPanel(height: max(276, available), sheet: $sheet)
+                            TunerPanel(height: panelHeight, sheet: $sheet)
+                                .frame(maxWidth: .infinity)
+                            BeatPanel(height: panelHeight, sheet: $sheet)
+                                .frame(maxWidth: .infinity)
                         }
                     } else {
-                        TunerPanel(height: max(270, space * 0.525), sheet: $sheet)
-                        BeatPanel(height: max(275, space * 0.475), sheet: $sheet)
+                        TunerPanel(height: panelHeight, sheet: $sheet)
+                        BeatPanel(height: panelHeight, sheet: $sheet)
                     }
                 }
-                .frame(maxWidth: wide ? 1180 : 630)
-                .padding(.horizontal, width < 360 ? 10 : 16)
+                .frame(maxWidth: contentMaxWidth)
+                .padding(.horizontal, width < 360 ? 10 : wide ? 24 : 16)
                 .padding(.vertical, gap)
                 .frame(maxWidth: .infinity)
             }
